@@ -97,7 +97,8 @@ exactly the 35 Python hard keywords (`keyword.kwlist`); soft keywords such as
 Locale selection order:
 
 1. `--lang CODE`
-2. first line directive: `# polyglot-python: tr`
+2. directive on the first line, or on the line after a shebang:
+   `# polyglot-python: tr`
 3. file suffix: `.tr`, `.es`, `.pt`, `.de`, `.fr`, `.zh`, `.hi`, `.ar`, `.ru`,
    `.it`, `.nl`, `.pl`, `.id`, `.vi`, `.ja`, `.ko`, `.uk`, `.ro`, `.sv`, `.el`
 
@@ -113,7 +114,9 @@ polyglot-python --version
 ```
 
 For `run`, place options before `FILE`; everything after `FILE` is passed to the
-program as `sys.argv[1:]`. The program executes the way `python FILE` would:
+program as `sys.argv[1:]`, except that a single `--` placed immediately after
+`FILE` is consumed by argument parsing (repeat it if the program needs one). The
+program executes the way `python FILE` would:
 the script's directory is placed first on `sys.path`, so sibling modules import
 normally, and the program is registered as the `__main__` module.
 
@@ -129,8 +132,9 @@ normally, and the program is registered as the `__main__` module.
   sources can be validated safely; it accepts several paths and exits nonzero
   if any of them fails. A directory is searched recursively for files whose
   suffix names a locale, skipping hidden files and directories.
-- A localized keyword after a dot is treated as an attribute name and never
-  rewritten.
+- A localized keyword after an attribute dot is treated as an attribute name
+  and never rewritten; the dots of a relative import (`dan . içe_aktar`) do not
+  suppress translation.
 - Localized keywords are reserved words in their locale.
 - Missing files, invalid UTF-8, unknown locales and untokenizable input fail
   with a clear message; nothing is guessed or silently skipped.

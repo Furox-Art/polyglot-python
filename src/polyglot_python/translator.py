@@ -54,6 +54,7 @@ _MESSAGE_KEYS = (
 _SIGNIFICANT = (tokenize.NAME, tokenize.OP, tokenize.NUMBER, tokenize.STRING)
 _INTERPOLATED_STRING_START = {tokenize.FSTRING_START, getattr(tokenize, "TSTRING_START", None)}
 _INTERPOLATED_STRING_END = {tokenize.FSTRING_END, getattr(tokenize, "TSTRING_END", None)}
+_EXPRESSION_END_OPS = frozenset({")", "]", "}"})
 
 
 class PolyglotError(Exception):
@@ -110,6 +111,15 @@ class Translation:
             return offset
         position = min(max(offset, 1), len(column_map)) - 1
         return column_map[position] + 1
+
+
+def _ends_expression(token: tokenize.TokenInfo, reverse: Mapping[str, str]) -> bool:
+    """Whether ``token`` can end an expression, so a following dot is an attribute dot."""
+    if token.type in (tokenize.NAME, tokenize.NUMBER, tokenize.STRING):
+        return reverse.get(token.string, token.string) != "from"
+    return token.type in _INTERPOLATED_STRING_END or (
+        token.type == tokenize.OP and token.string in _EXPRESSION_END_OPS
+    )
 
 
 def _tokenizes_as_name(word: str) -> bool:
@@ -216,10 +226,16 @@ def has_locale_suffix(path: str) -> bool:
 def resolve_locale(
     explicit: str | None, text: str, filename: str | None = None
 ) -> str | None:
-    """Resolve a locale code: --lang, then ``# polyglot-python: xx``, then suffix."""
+    """Resolve a locale code: --lang, then ``# polyglot-python: xx``, then suffix.
+
+    The directive may sit on the line after a shebang.
+    """
     if explicit:
         return explicit.strip().lower()
-    first_line = text.split("\n", 1)[0].strip()
+    lines = text.split("\n", 2)
+    if lines[0].startswith("#!"):
+        lines = lines[1:]
+    first_line = lines[0].strip() if lines else ""
     match = _DIRECTIVE.match(first_line)
     if match:
         return match.group(1).lower()
@@ -255,6 +271,7 @@ def translate(text: str, locale: Locale | None) -> Translation:
 
     replacements: dict[int, list[tuple[int, int, str]]] = {}
     previous: tokenize.TokenInfo | None = None
+    attribute_dot = False
     string_depth = 0
     for token in tokens:
         # Replacement fields carry NAME tokens, including inside nested strings.
@@ -267,6 +284,8 @@ def translate(text: str, locale: Locale | None) -> Translation:
                 if string_depth == 0:
                     previous = token
             continue
+        if token.type == tokenize.OP and token.string == ".":
+            attribute_dot = previous is not None and _ends_expression(previous, reverse)
         after_dot = (
             previous is not None
             and previous.type == tokenize.OP
@@ -274,7 +293,7 @@ def translate(text: str, locale: Locale | None) -> Translation:
         )
         if (
             token.type == tokenize.NAME
-            and not after_dot
+            and not (after_dot and attribute_dot)
             and token.string in reverse
         ):
             row, column = token.start
