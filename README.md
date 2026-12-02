@@ -1,5 +1,6 @@
 # polyglot-python
 
+[![npm version](https://img.shields.io/npm/v/polyglot-python.svg)](https://www.npmjs.com/package/polyglot-python)
 [![PyPI](https://img.shields.io/pypi/v/polyglot-python.svg)](https://pypi.org/project/polyglot-python/)
 
 Write Python in your own language, deterministically.
