@@ -57,6 +57,38 @@ def test_attribute_names_untouched():
     assert translate(source, TR).python == source
 
 
+def test_attribute_after_expression_untouched():
+    source = (
+        'a = Doğru.eğer\n'
+        'b = (x).eğer\n'
+        'c = 1 .eğer\n'
+        'd = "metin".eğer\n'
+        'e = f"{x}".eğer\n'
+    )
+    assert translate(source, TR).python == source.replace("Doğru", "True")
+
+
+def test_relative_import_keywords_are_translated():
+    source = "dan . içe_aktar os\ndan .. içe_aktar yardımcı\ndan ... içe_aktar derin\n"
+    assert translate(source, TR).python == (
+        "from . import os\nfrom .. import yardımcı\nfrom ... import derin\n"
+    )
+    assert translate("from . içe_aktar os\n", TR).python == "from . import os\n"
+
+
+@pytest.mark.parametrize("code", sorted(LOCALES))
+def test_relative_import_after_dot_is_translated_in_every_locale(code):
+    locale = LOCALES[code]
+    words = locale.keywords
+    source = (
+        f"{words['from']} . {words['import']} os\n"
+        f"{words['from']} .. {words['import']} util\n"
+    )
+    assert translate(source, locale).python == (
+        "from . import os\nfrom .. import util\n"
+    )
+
+
 def test_crlf_normalized():
     source = "eğer Doğru:\r\n    geç\r\n"
     assert translate(source, TR).python == "if True:\n    pass\n"

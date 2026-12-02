@@ -66,6 +66,14 @@ def test_run_imports_sibling_modules(tmp_path, capsys):
     assert str(tmp_path) not in sys.path
 
 
+def test_check_relative_import_compiles(tmp_path, capsys):
+    path = _write(tmp_path, "relative.tr", "dan . içe_aktar yardımcı\n")
+    assert main(["check", str(path)]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == ""
+
+
 def test_run_registers_main_module(tmp_path, capsys):
     source = (
         "içe_aktar sys\n"
