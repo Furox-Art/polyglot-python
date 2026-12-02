@@ -32,6 +32,7 @@ class _Failure(Exception):
 
 
 _MISSING = object()
+_PROBE_FILENAME = "<polyglot-python>"
 
 
 def _configure_console() -> None:
@@ -88,20 +89,37 @@ def _prepare(path: str, lang: str | None) -> tuple[Locale | None, Translation]:
     return locale, translation
 
 
+def _positioned_syntax_error(
+    translation: Translation, error: SyntaxError
+) -> SyntaxError:
+    """Recompile under a filename that is not the localized file.
+
+    ``compile`` loads the error line from the file named by its filename
+    argument, so the localized file would shift offsets that belong to the
+    translated source.
+    """
+    try:
+        compile(translation.python, _PROBE_FILENAME, "exec")
+    except SyntaxError as exc:
+        return exc
+    return error
+
+
 def _compile(
     path: str, locale: Locale | None, translation: Translation
 ) -> CodeType | None:
     try:
         return compile(translation.python, path, "exec")
-    except SyntaxError as exc:
-        lineno = exc.lineno or 1
-        column = translation.original_column(lineno, exc.offset or 1)
-        prefix = _message(locale, "syntax_error", "Syntax error")
-        print(
-            f"{prefix}: {path}:{lineno}:{column}: {exc.msg}",
-            file=sys.stderr,
-        )
-        return None
+    except SyntaxError as error:
+        exc = _positioned_syntax_error(translation, error)
+    lineno = exc.lineno or 1
+    column = translation.original_column(lineno, exc.offset or 1)
+    prefix = _message(locale, "syntax_error", "Syntax error")
+    print(
+        f"{prefix}: {path}:{lineno}:{column}: {exc.msg}",
+        file=sys.stderr,
+    )
+    return None
 
 
 def _run(namespace: argparse.Namespace) -> int:

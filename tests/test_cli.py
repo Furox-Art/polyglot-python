@@ -9,7 +9,7 @@ import pytest
 
 import polyglot_python
 
-from polyglot_python.cli import _configure_console, main
+from polyglot_python.cli import _configure_console, _positioned_syntax_error, main
 
 TR_PROGRAM = (
     "fonksiyon topla(a, b):\n"
@@ -215,6 +215,24 @@ def test_check_syntax_error_is_localized(tmp_path, capsys):
     error = capsys.readouterr().err
     assert "Sözdizimi hatası" in error
     assert "broken.tr:1:" in error
+
+
+def test_check_syntax_error_column_maps_to_localized_line(tmp_path, capsys):
+    path = _write(tmp_path, "column.tr", "eğer değil :\n    geç\n")
+    assert main(["check", str(path)]) == 1
+    assert "column.tr:1:12:" in capsys.readouterr().err
+
+    path = _write(tmp_path, "offset.tr", "fonksiyon f():\n    döndür 1 +\n")
+    assert main(["check", str(path)]) == 1
+    assert "offset.tr:2:14:" in capsys.readouterr().err
+
+
+def test_positioned_syntax_error_keeps_error_when_recompile_succeeds():
+    translation = polyglot_python.translate(
+        "geç\n", polyglot_python.load_locales()["tr"]
+    )
+    error = SyntaxError("original")
+    assert _positioned_syntax_error(translation, error) is error
 
 
 def test_check_missing_file(capsys):
