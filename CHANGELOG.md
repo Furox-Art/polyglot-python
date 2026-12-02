@@ -17,9 +17,9 @@ All notable changes to this project are documented here. The format follows
 - Relative imports such as `dan . içe_aktar` now translate: a localized
   keyword that follows a relative-import dot was treated as an attribute name
   and left in English, so `check` and `run` rejected the file.
-- Syntax error columns reported by `check` and by runtime error rendering now
-  match non-ASCII localized lines; `compile` was reading the error line from
-  the localized file and shifting the offset on lines with multibyte text.
+- Syntax error columns reported by `check` and `run` now match non-ASCII
+  localized lines; `compile` was reading the error line from the localized
+  file and shifting the offset on lines with multibyte text.
 
 ## [0.2.2] - 2026-11-23
 
