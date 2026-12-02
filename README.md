@@ -1,5 +1,7 @@
 # polyglot-python
 
+[![PyPI](https://img.shields.io/pypi/v/polyglot-python.svg)](https://pypi.org/project/polyglot-python/)
+
 Write Python in your own language, deterministically.
 
 polyglot-python is a keyword transpiler for Python. You keep Python's grammar and write
