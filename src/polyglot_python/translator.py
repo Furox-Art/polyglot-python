@@ -226,10 +226,16 @@ def has_locale_suffix(path: str) -> bool:
 def resolve_locale(
     explicit: str | None, text: str, filename: str | None = None
 ) -> str | None:
-    """Resolve a locale code: --lang, then ``# polyglot-python: xx``, then suffix."""
+    """Resolve a locale code: --lang, then ``# polyglot-python: xx``, then suffix.
+
+    The directive may sit on the line after a shebang.
+    """
     if explicit:
         return explicit.strip().lower()
-    first_line = text.split("\n", 1)[0].strip()
+    lines = text.split("\n", 2)
+    if lines[0].startswith("#!"):
+        lines = lines[1:]
+    first_line = lines[0].strip() if lines else ""
     match = _DIRECTIVE.match(first_line)
     if match:
         return match.group(1).lower()

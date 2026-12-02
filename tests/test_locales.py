@@ -109,6 +109,16 @@ def test_resolve_directive_must_be_first_line():
     assert resolve_locale(None, "x = 1\n# polyglot-python: tr\n") is None
 
 
+def test_resolve_directive_after_shebang():
+    text = "#!/usr/bin/env polyglot-python run\n# polyglot-python: tr\nprint(1)\n"
+    assert resolve_locale(None, text) == "tr"
+
+
+def test_resolve_directive_must_follow_shebang_directly():
+    text = "#!/usr/bin/env polyglot-python run\n\n# polyglot-python: tr\n"
+    assert resolve_locale(None, text) is None
+
+
 def test_has_locale_suffix():
     assert has_locale_suffix("program.TR")
     assert has_locale_suffix("a/b/tour.ja")

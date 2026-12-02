@@ -43,6 +43,15 @@ def test_run_reads_directive(tmp_path, capsys):
     assert capsys.readouterr().out.strip() == "5"
 
 
+def test_run_reads_directive_after_shebang(tmp_path, capsys):
+    source = (
+        "#!/usr/bin/env polyglot-python run\n# polyglot-python: tr\n" + TR_PROGRAM
+    )
+    path = _write(tmp_path, "program.txt", source)
+    assert main(["run", str(path)]) == 0
+    assert capsys.readouterr().out.strip() == "5"
+
+
 def test_run_passes_program_arguments(tmp_path, capsys):
     source = "içe_aktar sys\nprint(sys.argv[1])\n"
     path = _write(tmp_path, "args.tr", source)
