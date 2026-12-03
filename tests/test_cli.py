@@ -255,13 +255,28 @@ def test_positioned_syntax_error_still_uses_the_probe_filename():
 
 
 def test_run_evaluates_annotations_without_a_user_future_import(tmp_path, capsys):
-    path = _write(tmp_path, "annotations.py", "x: int = 1\nprint(__annotations__)\n")
+    path = _write(
+        tmp_path,
+        "annotations.py",
+        "def f(a: int) -> int:\n    return a\nprint(f.__annotations__)\n",
+    )
     assert main(["run", str(path)]) == 0
-    assert capsys.readouterr().out.strip() == "{'x': <class 'int'>}"
+    assert (
+        capsys.readouterr().out.strip()
+        == "{'a': <class 'int'>, 'return': <class 'int'>}"
+    )
 
 
-def test_run_allows_walrus_inside_an_annotation(tmp_path, capsys):
+def test_run_walrus_annotation_follows_the_language_rule(tmp_path, capsys):
     path = _write(tmp_path, "walrus.py", "x: (y := int) = 1\nprint(y)\n")
+    if sys.version_info >= (3, 14):
+        # PEP 649 compiles annotations in their own scope, where a named
+        # expression is rejected; the CLI must surface that real syntax error.
+        assert main(["run", str(path)]) == 1
+        assert "named expression cannot be used within an annotation" in (
+            capsys.readouterr().err
+        )
+        return
     assert main(["run", str(path)]) == 0
     assert capsys.readouterr().out.strip() == "<class 'int'>"
 
@@ -276,10 +291,17 @@ def test_run_honours_an_explicit_user_future_import(tmp_path, capsys):
     assert capsys.readouterr().out.strip() == "{'x': 'int'}"
 
 
-def test_check_localized_walrus_annotation_is_not_a_false_syntax_error(
-    tmp_path, capsys
-):
+def test_check_localized_walrus_annotation_follows_the_language_rule(tmp_path, capsys):
     path = _write(tmp_path, "walrus.tr", "x: (y := int) = 1\nprint(y)\n")
+    if sys.version_info >= (3, 14):
+        # The localized source translates to the same annotation, so the check
+        # must report the language's own rejection instead of a translation
+        # artefact.
+        assert main(["check", str(path)]) == 1
+        assert "named expression cannot be used within an annotation" in (
+            capsys.readouterr().err
+        )
+        return
     assert main(["check", str(path)]) == 0
     captured = capsys.readouterr()
     assert captured.out == ""
