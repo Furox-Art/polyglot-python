@@ -244,6 +244,56 @@ def test_positioned_syntax_error_keeps_error_when_recompile_succeeds():
     assert _positioned_syntax_error(translation, error) is error
 
 
+def test_positioned_syntax_error_still_uses_the_probe_filename():
+    translation = polyglot_python.translate(
+        "eğer Doğru\n    geç\n", polyglot_python.load_locales()["tr"]
+    )
+    error = _positioned_syntax_error(translation, SyntaxError("original"))
+    assert error.filename == "<polyglot-python>"
+    assert error.lineno == 1
+    assert error.msg
+
+
+def test_run_evaluates_annotations_without_a_user_future_import(tmp_path, capsys):
+    path = _write(tmp_path, "annotations.py", "x: int = 1\nprint(__annotations__)\n")
+    assert main(["run", str(path)]) == 0
+    assert capsys.readouterr().out.strip() == "{'x': <class 'int'>}"
+
+
+def test_run_allows_walrus_inside_an_annotation(tmp_path, capsys):
+    path = _write(tmp_path, "walrus.py", "x: (y := int) = 1\nprint(y)\n")
+    assert main(["run", str(path)]) == 0
+    assert capsys.readouterr().out.strip() == "<class 'int'>"
+
+
+def test_run_honours_an_explicit_user_future_import(tmp_path, capsys):
+    path = _write(
+        tmp_path,
+        "future.py",
+        "from __future__ import annotations\nx: int = 1\nprint(__annotations__)\n",
+    )
+    assert main(["run", str(path)]) == 0
+    assert capsys.readouterr().out.strip() == "{'x': 'int'}"
+
+
+def test_check_localized_walrus_annotation_is_not_a_false_syntax_error(
+    tmp_path, capsys
+):
+    path = _write(tmp_path, "walrus.tr", "x: (y := int) = 1\nprint(y)\n")
+    assert main(["check", str(path)]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == ""
+
+
+def test_run_localized_program_reports_positioned_syntax_error(tmp_path, capsys):
+    path = _write(tmp_path, "probe.tr", "eğer Doğru\n    geç\n")
+    assert main(["run", str(path)]) == 1
+    error = capsys.readouterr().err
+    assert "Sözdizimi hatası" in error
+    assert "probe.tr:1:" in error
+
+
 def test_check_missing_file(capsys):
     assert main(["check", "does-not-exist.tr"]) == 1
     assert "cannot read" in capsys.readouterr().err

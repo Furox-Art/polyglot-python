@@ -68,6 +68,32 @@ def test_attribute_after_expression_untouched():
     assert translate(source, TR).python == source.replace("Doğru", "True")
 
 
+def test_attribute_chain_after_localized_from_is_untouched():
+    source = "nesne.dan.eğer\n"
+    assert translate(source, TR).python == source
+
+
+@pytest.mark.parametrize("code", sorted(LOCALES))
+def test_attribute_chain_after_localized_from_is_untouched_in_every_locale(code):
+    locale = LOCALES[code]
+    words = locale.keywords
+    for source in (
+        f"obj.{words['from']}.{words['if']}\n",
+        f"obj.{words['from']}\n",
+        f"a.{words['from']}.{words['if']}.b\n",
+    ):
+        assert translate(source, locale).python == source
+
+
+def test_attribute_chain_inside_strings_comments_and_fstrings_untouched():
+    source = (
+        'print("nesne.dan.eğer")  # nesne.dan.eğer\n'
+        'x = f"{nesne.dan.eğer}"\n'
+        'y = f"{nesne.dan}.{nesne.eğer}"\n'
+    )
+    assert translate(source, TR).python == source
+
+
 def test_relative_import_keywords_are_translated():
     source = "dan . içe_aktar os\ndan .. içe_aktar yardımcı\ndan ... içe_aktar derin\n"
     assert translate(source, TR).python == (
@@ -86,6 +112,20 @@ def test_relative_import_after_dot_is_translated_in_every_locale(code):
     )
     assert translate(source, locale).python == (
         "from . import os\nfrom .. import util\n"
+    )
+
+
+@pytest.mark.parametrize("code", sorted(LOCALES))
+def test_every_relative_import_level_is_translated_in_every_locale(code):
+    locale = LOCALES[code]
+    words = locale.keywords
+    source = (
+        f"{words['from']} . {words['import']} os\n"
+        f"{words['from']} .. {words['import']} util\n"
+        f"{words['from']} ... {words['import']} deep\n"
+    )
+    assert translate(source, locale).python == (
+        "from . import os\nfrom .. import util\nfrom ... import deep\n"
     )
 
 

@@ -100,6 +100,17 @@ def test_every_locale_resolves_by_suffix(code):
     assert resolve_locale(None, "print(1)\n", f"program.{code}") == code
 
 
+@pytest.mark.parametrize("code", sorted(EXPECTED_CODES))
+def test_localized_from_and_if_are_usable_as_attribute_names(code):
+    keywords = load_locales()[code].keywords
+    local_from = keywords["from"]
+    local_if = keywords["if"]
+    for word in (local_from, local_if):
+        assert word.isidentifier()
+        assert not keyword.iskeyword(word)
+    assert local_from != local_if
+
+
 def test_resolve_none():
     assert resolve_locale(None, "print(1)\n", "program.py") is None
     assert resolve_locale(None, "print(1)\n") is None

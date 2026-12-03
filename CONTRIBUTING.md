@@ -57,7 +57,7 @@ Run everything:
 python -m pytest -q
 ```
 
-The suite currently collects 242 tests. It covers every keyword in both
+The suite currently collects 342 tests. It covers every keyword in both
 directions for all 20 locales, every example file through the CLI, and version
 consistency between `pyproject.toml`, `polyglot_python.__version__`, the
 changelog heading (`## [<version>]`) and `npm/package.json`.

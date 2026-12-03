@@ -99,7 +99,7 @@ def _positioned_syntax_error(
     translated source.
     """
     try:
-        compile(translation.python, _PROBE_FILENAME, "exec")
+        compile(translation.python, _PROBE_FILENAME, "exec", dont_inherit=True)
     except SyntaxError as exc:
         return exc
     return error
@@ -109,7 +109,7 @@ def _compile(
     path: str, locale: Locale | None, translation: Translation
 ) -> CodeType | None:
     try:
-        return compile(translation.python, path, "exec")
+        return compile(translation.python, path, "exec", dont_inherit=True)
     except SyntaxError as error:
         exc = _positioned_syntax_error(translation, error)
     lineno = exc.lineno or 1

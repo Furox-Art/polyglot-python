@@ -271,6 +271,7 @@ def translate(text: str, locale: Locale | None) -> Translation:
 
     replacements: dict[int, list[tuple[int, int, str]]] = {}
     previous: tokenize.TokenInfo | None = None
+    previous_is_attribute_name = False
     attribute_dot = False
     string_depth = 0
     for token in tokens:
@@ -283,9 +284,15 @@ def translate(text: str, locale: Locale | None) -> Translation:
                 string_depth -= 1
                 if string_depth == 0:
                     previous = token
+                    previous_is_attribute_name = False
             continue
         if token.type == tokenize.OP and token.string == ".":
-            attribute_dot = previous is not None and _ends_expression(previous, reverse)
+            # An attribute NAME is never translated, so the keyword meaning of
+            # its spelling must not decide whether the next dot is an attribute
+            # dot: ``obj.<local-from>.<local-if>`` stays an attribute chain.
+            attribute_dot = previous is not None and (
+                previous_is_attribute_name or _ends_expression(previous, reverse)
+            )
         after_dot = (
             previous is not None
             and previous.type == tokenize.OP
@@ -302,6 +309,9 @@ def translate(text: str, locale: Locale | None) -> Translation:
             )
         if token.type in _SIGNIFICANT:
             previous = token
+            previous_is_attribute_name = (
+                token.type == tokenize.NAME and after_dot and attribute_dot
+            )
 
     out_lines: list[str] = []
     column_maps: list[tuple[int, ...]] = []
