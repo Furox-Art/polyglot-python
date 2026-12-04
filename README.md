@@ -116,6 +116,12 @@ polyglot-python keywords CODE
 polyglot-python --version
 ```
 
+Invoke the installed `polyglot-python` console script rather than
+`python -m polyglot_python`: CPython resolves `-m` against the current working
+directory before any package code runs, so a `polyglot_python.py` file or a
+`polyglot_python/` directory that happens to sit next to your shell would be
+imported instead of the installed package.
+
 For `run`, place options before `FILE`; everything after `FILE` is passed to the
 program as `sys.argv[1:]`, except that a single `--` placed immediately after
 `FILE` is consumed by argument parsing (repeat it if the program needs one). The
@@ -178,8 +184,8 @@ python -m venv .venv
 .venv/Scripts/python -m mypy src
 ```
 
-The suite contains 342 tests with 100% statement and branch coverage
-(426 statements, 114 branches, no partial branches), including every
+The suite contains 349 tests with 100% statement and branch coverage
+(430 statements, 114 branches, no partial branches), including every
 keyword in both directions for all 20 locales, end-to-end CLI runs of every
 example, version consistency with the changelog and the npm wrapper, and
 byte-level determinism checks. CI runs `ruff check src tests` and `mypy src`
