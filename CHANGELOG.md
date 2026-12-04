@@ -20,7 +20,7 @@ All notable changes to this project are documented here. The format follows
 
 - The coverage gate now measures branches as well as statements
   (`[tool.coverage.run] branch = true`). The suite already satisfied it:
-  425 statements, 114 branches, no partial branches on CPython 3.12-3.15.
+  426 statements, 114 branches, no partial branches on CPython 3.12-3.15.
 
 ### Fixed
 
