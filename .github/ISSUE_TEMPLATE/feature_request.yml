@@ -1,0 +1,83 @@
+name: Feature request
+description: Propose a locale, a translation rule, a CLI change, a packaging change or a documentation fix
+title: "[feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Read [CONTRIBUTING.md](https://github.com/Furox-Art/polyglot-python/blob/main/CONTRIBUTING.md)
+        before proposing. The constraints that decide whether an idea can be
+        accepted are that the translation path stays deterministic (no network
+        calls, no randomness, no time- or locale-dependent formatting), that
+        the package keeps zero runtime dependencies, and that statement and
+        branch coverage stay at 100%. Say which of those your idea respects.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What cannot be done today
+      description: Describe the situation, not the solution. What localized source can you not write, or what command can you not run?
+      placeholder: |
+        I want to write localized code that calls `print` and `range` in my
+        own language, but the README "Limits" section says Phase 1 localizes
+        keywords only, not builtins or the standard library ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: >-
+        The interface you have in mind: a locale entry in
+        `src/polyglot_python/locales.json`, a translation rule in
+        `src/polyglot_python/translator.py`, a CLI flag or subcommand in
+        `src/polyglot_python/cli.py`, or a documentation change.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - "New or changed locale (src/polyglot_python/locales.json)"
+        - "Translation rules (src/polyglot_python/translator.py)"
+        - "CLI command or flag (src/polyglot_python/cli.py)"
+        - "npm wrapper (npm/)"
+        - "Packaging or release process"
+        - "Tests, CI or coverage"
+        - "Documentation accuracy"
+        - "Performance"
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: invariants
+    attributes:
+      label: Design constraints this preserves
+      description: Tick what applies. If a constraint does not apply to your idea, explain why in the proposal above.
+      options:
+        - label: "It keeps the translation path deterministic: no network calls, no randomness, no time- or locale-dependent formatting."
+        - label: It adds no runtime dependency.
+        - label: It keeps output byte-identical across runs and platforms (UTF-8, LF line endings).
+        - label: It keeps line numbers one-to-one and the column map back to the localized source.
+        - label: It leaves strings, comments, numbers, identifiers and attribute names untranslated.
+        - label: It comes with tests that keep statement and branch coverage at 100%.
+        - label: If it adds a locale, it also adds `examples/classify.<code>` and `examples/tour.<code>`.
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+    validations:
+      required: false
+
+  - type: textarea
+    id: contribution
+    attributes:
+      label: Willing to implement it
+      description: Optional. CONTRIBUTING.md asks for a focused change, tests, and a `## [Unreleased]` entry in CHANGELOG.md for user-visible behaviour; the version itself is bumped by the maintainer.
+    validations:
+      required: false

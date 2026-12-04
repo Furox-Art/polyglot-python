@@ -1,0 +1,48 @@
+name: Question
+description: How to use, configure or interpret polyglot-python
+title: "[question] "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For behaviour that contradicts the documentation, use the bug report
+        template instead — a question that turns out to be a defect is faster to
+        act on as a bug. For a suspected vulnerability, use the private route in
+        [SECURITY.md](https://github.com/Furox-Art/polyglot-python/blob/main/SECURITY.md)
+        and do not open a public issue.
+
+  - type: textarea
+    id: question
+    attributes:
+      label: What are you trying to do
+      description: Include the locale code, the command you ran, and what you expected it to do.
+    validations:
+      required: true
+
+  - type: textarea
+    id: source
+    attributes:
+      label: Relevant localized source
+      description: The smallest excerpt that shows the question. Redact anything private.
+      render: python
+    validations:
+      required: false
+
+  - type: input
+    id: version
+    attributes:
+      label: Version and entry point
+      description: "`polyglot-python --version` prints the version. Name the entry point too: the console script, `python -m polyglot_python`, or the npm wrapper."
+      placeholder: "0.2.2 from PyPI, polyglot-python console script"
+    validations:
+      required: true
+
+  - type: textarea
+    id: read
+    attributes:
+      label: What you have already read
+      description: The README has the CLI reference, the locale selection order, a Guarantees section and a Limits section. `polyglot-python locales` and `polyglot-python keywords CODE` print the bundled locale data.
+      placeholder: "README.md Guarantees and Limits, polyglot-python keywords tr"
+    validations:
+      required: false

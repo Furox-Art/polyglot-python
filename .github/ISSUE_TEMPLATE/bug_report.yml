@@ -1,0 +1,148 @@
+name: Bug report
+description: Something polyglot-python did that contradicts its documented behaviour
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        polyglot-python is a deterministic keyword transpiler: the same source,
+        locale and version must always produce byte-identical Python. A useful
+        report therefore shows the documented behaviour and the real behaviour
+        side by side, with the smallest localized source that reproduces it.
+
+        If this is a security issue rather than a defect, do not file it here.
+        Use the private advisory route in
+        [SECURITY.md](https://github.com/Furox-Art/polyglot-python/blob/main/SECURITY.md).
+
+  - type: textarea
+    id: expected-vs-actual
+    attributes:
+      label: What happened, and what the documentation says should happen
+      description: Quote the exact error or unexpected output, and name or link the README, docs/ or CHANGELOG.md section that says otherwise.
+      placeholder: |
+        `polyglot-python check examples/classify.tr` printed
+        `Sözdizimi hatası: examples/classify.tr:3:5: ...` but the README says
+        `check` translates and compiles without executing, and the file runs
+        with `polyglot-python run examples/classify.tr`.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: The smallest localized source and the smallest set of commands that show the problem. A few lines beat a whole project.
+      placeholder: |
+        1. save this as `repro.tr`:
+           ```
+           fonksiyon f():
+               eğer Doğru:
+                   döndür 1
+           ```
+        2. `polyglot-python translate repro.tr`
+        3. observe ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: commands
+    attributes:
+      label: Exact commands and output
+      description: Include the exit code, not just stdout. `run` propagates the program's exit code and `check` exits nonzero if any path fails, so the status is often the whole report.
+      render: shell
+    validations:
+      required: true
+
+  - type: dropdown
+    id: command
+    attributes:
+      label: Which command
+      description: Select every command that takes part in the problem.
+      multiple: true
+      options:
+        - "run"
+        - "check"
+        - "translate"
+        - "locales"
+        - "keywords"
+        - "--version"
+        - "Library API (translate, load_locales, resolve_locale, has_locale_suffix)"
+        - "Not sure"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: entry-point
+    attributes:
+      label: Which entry point
+      multiple: true
+      options:
+        - "polyglot-python console script (pip install polyglot-python)"
+        - "python -m polyglot_python"
+        - "npm wrapper (npm install -g polyglot-python)"
+        - "Import from polyglot_python in Python code"
+        - "Documentation (README, docs/, CHANGELOG.md)"
+        - "Not sure"
+    validations:
+      required: true
+
+  - type: input
+    id: locale
+    attributes:
+      label: Locale involved
+      description: "The locale code, and how it was selected: `--lang CODE`, a `# polyglot-python: xx` directive on the first line or after a shebang, or the file suffix. `polyglot-python locales` lists the bundled codes and `polyglot-python keywords CODE` prints one locale's full mapping."
+      placeholder: "tr, selected by the .tr suffix"
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version and install source
+      description: "`polyglot-python --version` prints the version. Say whether it came from PyPI, an editable source checkout, or the npm wrapper."
+      placeholder: "0.2.2 from PyPI"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: determinism
+    attributes:
+      label: Does the same command produce the same output every time?
+      description: The project guarantees byte-identical output for the same source, locale and version, and the `determinism` CI job translates every example twice to compare bytes and line counts.
+      options:
+        - "Yes, the output is identical on every run"
+        - "No, the output differs between runs"
+        - "Not checked"
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: "Operating system, Python version (`python -VV`), and for the npm wrapper the Node version."
+      placeholder: "Windows 11, CPython 3.12.10"
+    validations:
+      required: true
+
+  - type: textarea
+    id: translation
+    attributes:
+      label: "`polyglot-python translate FILE` output"
+      description: Optional. The Python the translator produced, when the problem is in the translation itself. Error headers are localized while CPython's own detail text stays English.
+      render: python
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched the open and closed issues for this already.
+          required: true
+        - label: I read SECURITY.md and this is a defect, not a vulnerability.
+          required: true
+        - label: I removed tokens, credentials and private paths from anything I pasted.
+          required: true
