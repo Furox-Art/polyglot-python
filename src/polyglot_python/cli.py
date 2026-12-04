@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import argparse
 import builtins
+import contextlib
 import keyword
 import os
 import sys
 import traceback
 import types
+from collections.abc import Mapping, Sequence
 from importlib.machinery import SourceFileLoader
 from types import CodeType
-from typing import Mapping, Sequence
+from typing import cast
 
 from . import __version__
 from .translator import (
@@ -40,10 +42,8 @@ def _configure_console() -> None:
         reconfigure = getattr(stream, "reconfigure", None)
         if reconfigure is None:
             continue
-        try:
+        with contextlib.suppress(ValueError, OSError):
             reconfigure(encoding="utf-8", newline="\n")
-        except (ValueError, OSError):
-            pass
 
 
 def _message(locale: Locale | None, key: str, fallback: str) -> str:
@@ -54,7 +54,7 @@ def _message(locale: Locale | None, key: str, fallback: str) -> str:
 
 def _read_source(path: str) -> str:
     try:
-        with open(path, "r", encoding="utf-8-sig", newline="") as handle:
+        with open(path, encoding="utf-8-sig", newline="") as handle:
             return handle.read()
     except UnicodeDecodeError as exc:
         raise _Failure(
@@ -161,7 +161,10 @@ def _run(namespace: argparse.Namespace) -> int:
     except Exception as exc:
         prefix = _message(locale, "runtime_error", "Runtime error")
         print(f"{prefix}: {namespace.file}", file=sys.stderr)
-        traceback.print_exception(type(exc), exc, exc.__traceback__.tb_next)
+        frames = exc.__traceback__
+        traceback.print_exception(
+            type(exc), exc, frames.tb_next if frames is not None else None
+        )
         return 1
     finally:
         sys.argv = saved_argv
@@ -169,7 +172,7 @@ def _run(namespace: argparse.Namespace) -> int:
         if saved_main is _MISSING:
             sys.modules.pop("__main__", None)
         else:
-            sys.modules["__main__"] = saved_main
+            sys.modules["__main__"] = cast(types.ModuleType, saved_main)
     return 0
 
 

@@ -13,12 +13,12 @@ import json
 import keyword
 import re
 import tokenize
+from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import lru_cache
 from importlib import resources
 from pathlib import Path
 from types import MappingProxyType
-from typing import Mapping
 
 _SUFFIX_LOCALES = {
     ".tr": "tr",

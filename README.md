@@ -169,18 +169,22 @@ normally, and the program is registered as the `__main__` module.
 python -m venv .venv
 .venv/Scripts/pip install -e ".[dev]"
 .venv/Scripts/python -m pytest -q --cov=polyglot_python --cov-fail-under=100
+.venv/Scripts/python -m ruff check src tests
+.venv/Scripts/python -m mypy src
 ```
 
 The suite contains 342 tests with 100% statement and branch coverage
-(425 statements, 114 branches, no partial branches), including every
+(426 statements, 114 branches, no partial branches), including every
 keyword in both directions for all 20 locales, end-to-end CLI runs of every
 example, version consistency with the changelog and the npm wrapper, and
-byte-level determinism checks. CI runs Ubuntu 3.12-3.15 plus Windows and macOS
+byte-level determinism checks. CI runs `ruff check src tests` and `mypy src`
+as a `lint` job, then Ubuntu 3.12-3.15 plus Windows and macOS
 at 3.12, enforces the 100% coverage gate on Linux 3.12, translates every
 example twice on all three operating systems to compare bytes and line counts,
 builds the wheel, installs it into a clean environment, checks every example
 with it and runs one end to end, and runs the npm wrapper against the installed
-Python package. Dependabot keeps
+Python package. CodeQL scans the Python sources on every push and pull request
+and weekly. Dependabot keeps
 GitHub Actions and development dependencies current. Separate release workflows
 publish tagged GitHub Releases to PyPI and npm through Trusted Publishing.
 

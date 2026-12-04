@@ -10,21 +10,21 @@
 # These are file-hygiene hooks only. They never rewrite Python source, so
 # running them on the whole repository produces no diff to contributor code.
 #
-# ruff is deliberately NOT a hook here.
+# ruff is not a hook here, but it is a CI gate.
 #
-# The sibling scientific-computing-system repository runs `ruff` and
-# `ruff-format` as hooks because its CI enforces them. This repository's CI
-# (.github/workflows/ci.yml) does not run ruff, and the current tree is not
-# ruff-clean. Measured with ruff 0.16.9 over src/ and tests/:
+# `.github/workflows/ci.yml` has a `lint` job that runs `ruff check src tests`
+# and `mypy src` with the pinned versions from the `dev` extra. The tree is
+# clean under that gate: `ruff check src tests` reports no findings and
+# `mypy src` reports no issues.
 #
-#   ruff check src tests        -> 8 findings
-#   ruff format --diff src tests -> 5 files would be reformatted
-#
-# Adding those hooks now would either fail on `pre-commit run --all-files` or
-# mass-reformat existing source and tests, which is a separate, reviewable
-# change. If you decide to adopt ruff, do it as one commit (config plus the
-# resulting reformat) and wire the same command into CI at the same time, then
-# uncomment the block below.
+# The hook block below stays commented out for two reasons. `pre-commit` is
+# not run in CI, so an unverified hook can only break a contributor's
+# `pre-commit run --all-files`. And `ruff format` is still not enforced:
+# `ruff format --diff src tests` would reformat 5 files (cli.py,
+# translator.py, test_cli.py, test_metadata.py, test_translate.py), which is
+# a separate, reviewable change. Adopt it as one commit, run `ruff format`
+# over the tree, wire the same command into the `lint` job, then uncomment the
+# block below.
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
@@ -43,7 +43,7 @@ repos:
         args: ["--fix=lf"]
 
   # - repo: https://github.com/astral-sh/ruff-pre-commit
-  #   rev: v0.16.9
+  #   rev: v0.17.6
   #   hooks:
   #     - id: ruff
   #       args: ["--fix", "--exit-non-zero-on-fix"]

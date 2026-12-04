@@ -157,7 +157,9 @@ def test_column_maps_align_with_output_lines():
     source = "eğer a ve b:\n    döndür a\n"
     result = translate(source, TR)
     assert result.python.split("\n")[0] == "if a and b:"
-    for line, column_map in zip(result.python.split("\n"), result.column_maps):
+    for line, column_map in zip(
+        result.python.split("\n"), result.column_maps, strict=True
+    ):
         assert not column_map or len(column_map) == len(line)
 
 

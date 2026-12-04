@@ -8,7 +8,6 @@ from pathlib import Path
 import pytest
 
 import polyglot_python
-
 from polyglot_python.cli import _configure_console, _positioned_syntax_error, main
 
 TR_PROGRAM = (
@@ -560,9 +559,8 @@ def test_configure_console_handles_streams(monkeypatch):
 
 def test_cli_module_guard(monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["polyglot-python", "locales"])
-    with pytest.warns(RuntimeWarning):
-        with pytest.raises(SystemExit) as caught:
-            runpy.run_module("polyglot_python.cli", run_name="__main__")
+    with pytest.warns(RuntimeWarning), pytest.raises(SystemExit) as caught:
+        runpy.run_module("polyglot_python.cli", run_name="__main__")
     assert caught.value.code == 0
 
 

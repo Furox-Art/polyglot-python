@@ -34,8 +34,9 @@ pip install -e ".[dev]"
 python -m pytest -q --cov=polyglot_python --cov-fail-under=100
 ```
 
-The `dev` extra installs `pytest>=8` and `pytest-cov>=5`. There are no runtime
-dependencies, and there should never be any.
+The `dev` extra installs `pytest>=8`, `pytest-cov>=5`, `ruff==0.17.6` and
+`mypy==2.4.1`. The last two are pinned exactly because CI treats their output
+as a gate. There are no runtime dependencies, and there should never be any.
 
 ## Tests
 
@@ -62,7 +63,7 @@ directions for all 20 locales, every example file through the CLI, and version
 consistency between `pyproject.toml`, `polyglot_python.__version__`, the
 changelog heading (`## [<version>]`) and `npm/package.json`.
 
-**Coverage gate:** CI enforces 100% statement *and* branch coverage (425
+**Coverage gate:** CI enforces 100% statement *and* branch coverage (426
 statements, 114 branches, no partial branches). Reproduce it locally
 with the same command CI uses:
 
@@ -85,15 +86,30 @@ pre-commit run --all-files
 
 The hooks are generic file hygiene checks (trailing whitespace, end-of-file,
 YAML/TOML/JSON validity, large files, merge and case conflicts, LF line
-endings). They do not reformat Python source. See the comment block in
-`.pre-commit-config.yaml` for why `ruff` is deliberately not a hook here.
+endings). They do not reformat Python source. `ruff` and `mypy` are not
+pre-commit hooks; they run in the `lint` CI job. See the comment block in
+`.pre-commit-config.yaml` for why the ruff hook stays commented out.
+
+## Static analysis
+
+CI runs both tools from the `dev` extra. Reproduce them locally:
+
+```bash
+python -m ruff check src tests
+python -m mypy src
+```
+
+The rule selection lives in `[tool.ruff.lint]` and the mypy scope in
+`[tool.mypy]` in `pyproject.toml`. `tests/data/tour.py` is a reference program
+rather than source, so ruff excludes it.
 
 ## CI
 
-`.github/workflows/ci.yml` is the source of truth. It runs four jobs:
+`.github/workflows/ci.yml` is the source of truth. It runs five jobs:
 
 | Job | What it enforces |
 |---|---|
+| `lint` | `ruff check src tests` and `mypy src` on Ubuntu, Python 3.12. |
 | `test` | Ubuntu on Python 3.12, 3.13, 3.14, 3.15 plus Windows and macOS on 3.12. The 100% coverage gate applies to the Linux 3.12 leg only. |
 | `determinism` | Every `examples/classify.*` and `examples/tour.*` is translated twice on Ubuntu, Windows and macOS; the two byte streams must be identical and the newline count must match the source. |
 | `package` | Builds sdist + wheel, installs the wheel into a clean venv, runs `polyglot-python check examples` and executes one example end to end. |
