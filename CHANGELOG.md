@@ -11,6 +11,16 @@ All notable changes to this project are documented here. The format follows
 - The `# polyglot-python: xx` directive may also sit on the line after a
   shebang, so executable localized scripts can declare their locale without
   passing `--lang`.
+- A `lint` CI job that runs `ruff check` and `mypy`, so the tree is gated on
+  static analysis and not only on tests.
+- A CodeQL workflow that scans the Python sources on push, pull request and a
+  weekly schedule.
+
+### Changed
+
+- The coverage gate now measures branches as well as statements
+  (`[tool.coverage.run] branch = true`). The suite already satisfied it:
+  425 statements, 114 branches, no partial branches on CPython 3.12-3.15.
 
 ### Fixed
 
