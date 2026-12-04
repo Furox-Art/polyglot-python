@@ -20,7 +20,7 @@ All notable changes to this project are documented here. The format follows
 
 - The coverage gate now measures branches as well as statements
   (`[tool.coverage.run] branch = true`). The suite already satisfied it:
-  426 statements, 114 branches, no partial branches on CPython 3.12-3.15.
+  430 statements, 114 branches, no partial branches on CPython 3.12-3.15.
 
 ### Fixed
 
@@ -30,6 +30,20 @@ All notable changes to this project are documented here. The format follows
 - Syntax error columns reported by `check` and `run` now match non-ASCII
   localized lines; `compile` was reading the error line from the localized
   file and shifting the offset on lines with multibyte text.
+- `run` no longer leaves the working directory on `sys.path` while the program
+  executes. `python -m polyglot_python run FILE` puts the working directory
+  first on `sys.path`, so a module sitting in the user's directory (for
+  example `polyglot_python.py`) could shadow the installed package or the
+  standard library inside the program.
+- `translate()` and `resolve_locale()` now drop a leading U+FEFF byte order
+  mark. A BOM that survived decoding used to reach `Translation.python` and
+  `Translation.original` (where `compile` rejects it as an invalid
+  non-printable character) and hid a `# polyglot-python: xx` directive or a
+  shebang from the locale resolver.
+- The `Release npm` workflow now verifies the release tag on a manual
+  `workflow_dispatch` run as well; the assertion was gated on
+  `GITHUB_EVENT_NAME == "release"`, so a manual run published to npm with the
+  tag check skipped.
 
 ## [0.2.2] - 2026-11-23
 

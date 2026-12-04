@@ -45,6 +45,12 @@ _SUFFIX_LOCALES = {
 
 _DIRECTIVE = re.compile(r"^#\s*polyglot-python:\s*([A-Za-z][A-Za-z0-9_-]*)\s*$")
 
+# A UTF-8 byte order mark that survived decoding stays in the text as U+FEFF.
+# CPython rejects it as an invalid non-printable character, and it would leak
+# into every value this module hands back, so the public API drops a leading
+# one on the way in.
+_BOM = "\ufeff"
+
 _MESSAGE_KEYS = (
     "syntax_error",
     "runtime_error",
@@ -228,11 +234,12 @@ def resolve_locale(
 ) -> str | None:
     """Resolve a locale code: --lang, then ``# polyglot-python: xx``, then suffix.
 
-    The directive may sit on the line after a shebang.
+    The directive may sit on the line after a shebang. A leading byte order
+    mark is ignored, both in ``explicit`` and in ``text``.
     """
     if explicit:
-        return explicit.strip().lower()
-    lines = text.split("\n", 2)
+        return explicit.strip().removeprefix(_BOM).strip().lower()
+    lines = text.removeprefix(_BOM).split("\n", 2)
     if lines[0].startswith("#!"):
         lines = lines[1:]
     first_line = lines[0].strip() if lines else ""
@@ -247,9 +254,13 @@ def resolve_locale(
 
 
 def translate(text: str, locale: Locale | None) -> Translation:
-    """Translate localized keywords to Python keywords, deterministically."""
-    original = text
-    normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+    """Translate localized keywords to Python keywords, deterministically.
+
+    A leading byte order mark is dropped from both the original and the
+    translated source, so the returned ``Translation`` never carries one.
+    """
+    original = text.removeprefix(_BOM)
+    normalized = original.replace("\r\n", "\n").replace("\r", "\n")
     if locale is None:
         return Translation(
             original=original,

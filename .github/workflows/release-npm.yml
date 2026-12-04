@@ -43,9 +43,11 @@ jobs:
           assert package["version"] == version, (
               f"version drift: pyproject {version} vs npm {package['version']}"
           )
-          if os.environ["GITHUB_EVENT_NAME"] == "release":
-              tag = os.environ["GITHUB_REF_NAME"]
-              assert tag == f"v{version}", f"release tag {tag!r} does not match v{version}"
+          # The tag check is unconditional on purpose: a manual
+          # `workflow_dispatch` must be started from the release tag too, so a
+          # manual run can never publish an unverified version.
+          tag = os.environ["GITHUB_REF_NAME"]
+          assert tag == f"v{version}", f"release tag {tag!r} does not match v{version}"
           print(f"npm version {package['version']} matches the Python package")
           PY
       - name: Publish to npm

@@ -47,3 +47,15 @@ def test_readme_locale_table_covers_every_shipped_locale():
     readme = ROOT.joinpath("README.md").read_text(encoding="utf-8")
     for code in _shipped_locales():
         assert re.search(rf"(?m)^\|\s*{re.escape(code)}\s*\|", readme), code
+
+
+def test_release_npm_workflow_verifies_the_tag_on_every_trigger():
+    workflow = ROOT.joinpath(".github", "workflows", "release-npm.yml").read_text(
+        encoding="utf-8"
+    )
+    assert "workflow_dispatch:" in workflow
+    # The tag assertion must not be gated on the event name: a manual run
+    # would otherwise publish to npm with an unverified version.
+    assert "GITHUB_EVENT_NAME" not in workflow
+    assert 'tag = os.environ["GITHUB_REF_NAME"]' in workflow
+    assert 'assert tag == f"v{version}"' in workflow

@@ -50,7 +50,7 @@ testpaths = ["tests"]
 
 [tool.coverage.run]
 # Branch coverage is enabled because the suite already satisfies it: on CPython
-# 3.12 `pytest --cov=polyglot_python --cov-branch` reports 426 statements,
+# 3.12 `pytest --cov=polyglot_python --cov-branch` reports 430 statements,
 # 114 branches and 0 partial branches, i.e. 100% on both measures.
 branch = true
 

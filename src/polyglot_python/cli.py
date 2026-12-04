@@ -73,6 +73,21 @@ def _find_locale(locales: Mapping[str, Locale], code: str) -> Locale:
     return locale
 
 
+def _without_cwd(entries: Sequence[str]) -> list[str]:
+    """Drop every ``sys.path`` entry that resolves to the working directory.
+
+    ``python -m polyglot_python`` puts the working directory on ``sys.path``,
+    and ``PYTHONPATH`` or an interactive ``''`` entry can put it there too.
+    ``python FILE`` never does, so leaving it in place would let a module that
+    happens to sit in the user's directory (for example ``polyglot_python.py``)
+    shadow the installed package or the standard library inside the program.
+    """
+    cwd = os.path.normcase(os.path.realpath(os.getcwd()))
+    return [
+        entry for entry in entries if os.path.normcase(os.path.realpath(entry)) != cwd
+    ]
+
+
 def _prepare(path: str, lang: str | None) -> tuple[Locale | None, Translation]:
     text = _read_source(path)
     code = resolve_locale(lang, text, path)
@@ -145,7 +160,7 @@ def _run(namespace: argparse.Namespace) -> int:
     saved_path = list(sys.path)
     saved_argv = sys.argv
     sys.modules["__main__"] = module
-    sys.path.insert(0, script_dir)
+    sys.path[:] = [script_dir, *_without_cwd(saved_path)]
     sys.argv = [namespace.file, *namespace.args]
     try:
         exec(code, module.__dict__)

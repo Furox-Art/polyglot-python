@@ -121,7 +121,9 @@ program as `sys.argv[1:]`, except that a single `--` placed immediately after
 `FILE` is consumed by argument parsing (repeat it if the program needs one). The
 program executes the way `python FILE` would:
 the script's directory is placed first on `sys.path`, so sibling modules import
-normally, and the program is registered as the `__main__` module.
+normally, and the program is registered as the `__main__` module. The working
+directory itself is never importable while the program runs, so a module that
+happens to sit next to your shell cannot shadow the installed package.
 
 ## Guarantees
 
@@ -146,6 +148,9 @@ normally, and the program is registered as the `__main__` module.
 - Exit codes from the executed program are propagated.
 - `run` matches CPython's script behavior: the script's directory leads
   `sys.path` (so local imports work) and the program is the `__main__` module.
+  Every `sys.path` entry that resolves to the working directory is removed for
+  the duration of the run, so a module in the user's directory cannot shadow
+  the installed package or the standard library.
 - That module carries CPython's metadata (`__loader__`, `__cached__` while the
   interpreter still defines it, `__builtins__`), and runtime tracebacks show
   only the program's own frames, never the translator's internals.

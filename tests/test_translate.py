@@ -163,6 +163,22 @@ def test_column_maps_align_with_output_lines():
         assert not column_map or len(column_map) == len(line)
 
 
+def test_leading_bom_is_dropped():
+    source = "\ufeffeğer Doğru:\n    geç\n"
+    result = translate(source, TR)
+    assert result.python == "if True:\n    pass\n"
+    assert result.original == "eğer Doğru:\n    geç\n"
+    assert not result.python.startswith("\ufeff")
+    assert not result.original.startswith("\ufeff")
+    compile(result.python, "<memory>", "exec")
+
+
+def test_leading_bom_is_dropped_without_a_locale():
+    result = translate("\ufeffprint(1)\r\n", None)
+    assert result.python == "print(1)\n"
+    assert result.original == "print(1)\r\n"
+
+
 def test_unterminated_string_fails_closed():
     with pytest.raises(TokenizeFailure) as caught:
         translate('metin = """açık\n', TR)

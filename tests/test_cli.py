@@ -74,6 +74,22 @@ def test_run_imports_sibling_modules(tmp_path, capsys):
     assert str(tmp_path) not in sys.path
 
 
+def test_run_does_not_import_from_the_working_directory(monkeypatch, tmp_path, capsys):
+    app = tmp_path / "app"
+    app.mkdir()
+    (tmp_path / "cwd_shadow.py").write_text("VALUE = 1\n", encoding="utf-8")
+    path = _write(app, "program.tr", "içe_aktar cwd_shadow\nprint(cwd_shadow.VALUE)\n")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.syspath_prepend(str(tmp_path))
+    monkeypatch.syspath_prepend("")
+    saved = list(sys.path)
+    assert main(["run", str(path)]) == 1
+    error = capsys.readouterr().err
+    assert "ModuleNotFoundError" in error
+    assert "cwd_shadow" in error
+    assert sys.path == saved
+
+
 def test_check_relative_import_compiles(tmp_path, capsys):
     path = _write(tmp_path, "relative.tr", "dan . içe_aktar yardımcı\n")
     assert main(["check", str(path)]) == 0

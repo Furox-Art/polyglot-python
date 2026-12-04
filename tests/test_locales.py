@@ -130,6 +130,20 @@ def test_resolve_directive_must_follow_shebang_directly():
     assert resolve_locale(None, text) is None
 
 
+def test_resolve_directive_after_bom():
+    assert resolve_locale(None, "\ufeff# polyglot-python: tr\nprint(1)\n") == "tr"
+
+
+def test_resolve_directive_after_bom_and_shebang():
+    text = "\ufeff#!/usr/bin/env polyglot-python run\n# polyglot-python: tr\n"
+    assert resolve_locale(None, text) == "tr"
+
+
+def test_resolve_explicit_with_bom():
+    assert resolve_locale("\ufeffTR", "print(1)\n") == "tr"
+    assert resolve_locale(" \ufeffTR ", "print(1)\n") == "tr"
+
+
 def test_has_locale_suffix():
     assert has_locale_suffix("program.TR")
     assert has_locale_suffix("a/b/tour.ja")
