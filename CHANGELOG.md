@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-05
+
 ### Added
 
 - The `# polyglot-python: xx` directive may also sit on the line after a
@@ -18,6 +20,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Version bump in `pyproject.toml`, `npm/package.json`,
+  `src/polyglot_python/__init__.py` and `CITATION.cff` so both registries
+  republish the package record. The other entries in this section were pending
+  under `[Unreleased]` and ship in this release.
 - The coverage gate now measures branches as well as statements
   (`[tool.coverage.run] branch = true`). The suite already satisfied it:
   430 statements, 114 branches, no partial branches on CPython 3.12-3.15.
@@ -44,14 +50,6 @@ All notable changes to this project are documented here. The format follows
   `workflow_dispatch` run as well; the assertion was gated on
   `GITHUB_EVENT_NAME == "release"`, so a manual run published to npm with the
   tag check skipped.
-
-## [0.2.3] - 2026-12-05
-
-### Changed
-
-- Maintenance release with no behaviour change: the version in `pyproject.toml`,
-  `npm/package.json`, `src/polyglot_python/__init__.py` and `CITATION.cff` was
-  bumped so both registries republish the package record.
 
 ## [0.2.2] - 2026-11-23
 
