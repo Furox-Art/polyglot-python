@@ -5,6 +5,8 @@
 
 Write Python in your own language, deterministically.
 
+Current release: **0.2.2**, published to PyPI and npm.
+
 polyglot-python is a keyword transpiler for Python. You keep Python's grammar and write
 programs with localized keywords; polyglot-python maps those keywords to the real Python
 keywords and hands the result to CPython. No AI, no network, no randomness:
@@ -120,7 +122,9 @@ Invoke the installed `polyglot-python` console script rather than
 `python -m polyglot_python`: CPython resolves `-m` against the current working
 directory before any package code runs, so a `polyglot_python.py` file or a
 `polyglot_python/` directory that happens to sit next to your shell would be
-imported instead of the installed package.
+imported instead of the installed package. The bundled npm wrapper passes
+Python's `-P` flag for the same reason, so the `python -m polyglot_python` it
+spawns cannot be shadowed by the working directory.
 
 For `run`, place options before `FILE`; everything after `FILE` is passed to the
 program as `sys.argv[1:]`, except that a single `--` placed immediately after
@@ -195,9 +199,10 @@ example twice on all three operating systems to compare bytes and line counts,
 builds the wheel, installs it into a clean environment, checks every example
 with it and runs one end to end, and runs the npm wrapper against the installed
 Python package. CodeQL scans the Python sources on every push and pull request
-and weekly. Dependabot keeps
-GitHub Actions and development dependencies current. Separate release workflows
-publish tagged GitHub Releases to PyPI and npm through Trusted Publishing.
+and weekly. Dependabot is configured for pip and GitHub Actions, but both
+entries set `open-pull-requests-limit: 0`, so it opens no version-update pull
+requests. Separate release workflows publish tagged GitHub Releases to PyPI and
+npm through Trusted Publishing.
 
 ## Releasing
 

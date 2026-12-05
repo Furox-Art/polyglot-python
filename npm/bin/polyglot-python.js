@@ -24,7 +24,7 @@ function findPython() {
   for (const candidate of candidates()) {
     const probe = spawnSync(
       candidate.command,
-      [...candidate.prefix, '-c', 'import polyglot_python'],
+      [...candidate.prefix, '-P', '-c', 'import polyglot_python'],
       { stdio: 'ignore' },
     );
     if (!probe.error && probe.status === 0) {
@@ -47,7 +47,7 @@ if (python === null) {
 
 const result = spawnSync(
   python.command,
-  [...python.prefix, '-m', 'polyglot_python', ...process.argv.slice(2)],
+  [...python.prefix, '-P', '-m', 'polyglot_python', ...process.argv.slice(2)],
   { stdio: 'inherit' },
 );
 
