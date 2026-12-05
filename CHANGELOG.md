@@ -45,6 +45,14 @@ All notable changes to this project are documented here. The format follows
   `GITHUB_EVENT_NAME == "release"`, so a manual run published to npm with the
   tag check skipped.
 
+## [0.2.3] - 2026-12-05
+
+### Changed
+
+- Maintenance release with no behaviour change: the version in `pyproject.toml`,
+  `npm/package.json`, `src/polyglot_python/__init__.py` and `CITATION.cff` was
+  bumped so both registries republish the package record.
+
 ## [0.2.2] - 2026-11-23
 
 - Keep direct-script metadata consistent with CPython 3.12–3.15 while satisfying the coverage gate on every tested interpreter.

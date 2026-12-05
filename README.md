@@ -5,7 +5,7 @@
 
 Write Python in your own language, deterministically.
 
-Current release: **0.2.2**, published to PyPI and npm.
+Current release: **0.2.3**, published to PyPI and npm.
 
 polyglot-python is a keyword transpiler for Python. You keep Python's grammar and write
 programs with localized keywords; polyglot-python maps those keywords to the real Python

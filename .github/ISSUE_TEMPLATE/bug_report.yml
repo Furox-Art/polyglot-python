@@ -101,7 +101,7 @@ body:
     attributes:
       label: Version and install source
       description: "`polyglot-python --version` prints the version. Say whether it came from PyPI, an editable source checkout, or the npm wrapper."
-      placeholder: "0.2.2 from PyPI"
+      placeholder: "0.2.3 from PyPI"
     validations:
       required: true
 
