@@ -88,9 +88,13 @@ def _without_cwd(entries: Sequence[str]) -> list[str]:
     ]
 
 
-def _prepare(path: str, lang: str | None) -> tuple[Locale | None, Translation]:
+def _prepare(
+    path: str, lang: str | None, *, lang_is_default: bool = False
+) -> tuple[Locale | None, Translation]:
     text = _read_source(path)
-    code = resolve_locale(lang, text, path)
+    code = resolve_locale(None, text, path) if lang_is_default else None
+    if code is None:
+        code = resolve_locale(lang, text, path)
     locale: Locale | None = None
     if code is not None:
         locale = _find_locale(load_locales(), code)
@@ -125,6 +129,10 @@ def _compile(
 ) -> CodeType | None:
     try:
         return compile(translation.python, path, "exec", dont_inherit=True)
+    except RecursionError:
+        prefix = _message(locale, "syntax_error", "Syntax error")
+        print(f"{prefix}: {path}: source is nested too deeply to compile", file=sys.stderr)
+        return None
     except SyntaxError as error:
         exc = _positioned_syntax_error(translation, error)
     lineno = exc.lineno or 1
@@ -215,12 +223,14 @@ def _collect(paths: Sequence[str]) -> tuple[list[str], list[str]]:
 
 def _check(namespace: argparse.Namespace) -> int:
     files, errors = _collect(namespace.files)
+    direct_paths = {p for p in namespace.files if not os.path.isdir(p)}
     ok = not errors
     for message in errors:
         print(f"polyglot-python: {message}", file=sys.stderr)
     for path in files:
         try:
-            locale, translation = _prepare(path, namespace.lang)
+            locale, translation = _prepare(
+                path, namespace.lang, lang_is_default=path not in direct_paths)
         except _Failure as exc:
             print(f"polyglot-python: {exc.message}", file=sys.stderr)
             ok = False
@@ -265,7 +275,7 @@ def _locales(_namespace: argparse.Namespace) -> int:
 def _keywords(namespace: argparse.Namespace) -> int:
     locales = load_locales()
     try:
-        locale = _find_locale(locales, namespace.code.strip().lower())
+        locale = _find_locale(locales, namespace.code.strip().removeprefix("\ufeff").strip().lower())
     except _Failure as exc:
         print(f"polyglot-python: {exc.message}", file=sys.stderr)
         return 1

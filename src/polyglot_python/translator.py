@@ -60,7 +60,7 @@ _MESSAGE_KEYS = (
 _SIGNIFICANT = (tokenize.NAME, tokenize.OP, tokenize.NUMBER, tokenize.STRING)
 _INTERPOLATED_STRING_START = {tokenize.FSTRING_START, getattr(tokenize, "TSTRING_START", None)}
 _INTERPOLATED_STRING_END = {tokenize.FSTRING_END, getattr(tokenize, "TSTRING_END", None)}
-_EXPRESSION_END_OPS = frozenset({")", "]", "}"})
+_EXPRESSION_END_OPS = frozenset({")", "]", "}", "..."})
 
 
 class PolyglotError(Exception):
@@ -186,10 +186,15 @@ def _validate_keywords(code: str, raw: object) -> Mapping[str, str]:
 def _validate_messages(code: str, raw: object) -> Mapping[str, str]:
     if not isinstance(raw, dict):
         raise LocaleError(f"{code}: messages must be a JSON object")
+    if set(raw) != set(_MESSAGE_KEYS):
+        raise LocaleError(
+            f"{code}: messages must contain exactly {sorted(_MESSAGE_KEYS)}, "
+            f"got {sorted(raw)}"
+        )
     messages: dict[str, str] = {}
     for key in _MESSAGE_KEYS:
         value = raw.get(key)
-        if not isinstance(value, str) or not value:
+        if not isinstance(value, str) or not value.strip():
             raise LocaleError(f"{code}: missing message {key!r}")
         messages[key] = value
     return MappingProxyType(messages)
@@ -237,20 +242,38 @@ def resolve_locale(
     The directive may sit on the line after a shebang. A leading byte order
     mark is ignored, both in ``explicit`` and in ``text``.
     """
-    if explicit:
+    if explicit is not None:
         return explicit.strip().removeprefix(_BOM).strip().lower()
-    lines = text.removeprefix(_BOM).split("\n", 2)
+    lines = text.removeprefix(_BOM).splitlines()
     if lines[0].startswith("#!"):
         lines = lines[1:]
-    first_line = lines[0].strip() if lines else ""
-    match = _DIRECTIVE.match(first_line)
-    if match:
-        return match.group(1).lower()
+    for line in lines[:2]:
+        stripped = line.strip()
+        match = _DIRECTIVE.match(stripped)
+        if match:
+            return match.group(1).lower()
+        if not stripped.startswith("#"):
+            break
     if filename:
         suffix = Path(filename).suffix.lower()
         if suffix in _SUFFIX_LOCALES:
             return _SUFFIX_LOCALES[suffix]
     return None
+
+
+def _tokenize(normalized: str) -> list[tokenize.TokenInfo]:
+    try:
+        return list(tokenize.generate_tokens(io.StringIO(normalized).readline))
+    except tokenize.TokenError as exc:
+        detail = str(exc.args[0]) if exc.args else "tokenization failed"
+        position = exc.args[1] if len(exc.args) > 1 else (1, 0)
+        raise TokenizeFailure(
+            int(position[0]), int(position[1]) + 1, detail
+        ) from exc
+    except IndentationError as exc:
+        raise TokenizeFailure(exc.lineno or 1, exc.offset or 1, str(exc)) from exc
+    except (SyntaxError, ValueError) as exc:
+        raise TokenizeFailure(1, 1, str(exc)) from exc
 
 
 def translate(text: str, locale: Locale | None) -> Translation:
@@ -262,6 +285,7 @@ def translate(text: str, locale: Locale | None) -> Translation:
     original = text.removeprefix(_BOM)
     normalized = original.replace("\r\n", "\n").replace("\r", "\n")
     if locale is None:
+        _tokenize(normalized)
         return Translation(
             original=original,
             python=normalized,
@@ -269,16 +293,7 @@ def translate(text: str, locale: Locale | None) -> Translation:
         )
 
     reverse = locale.reverse_keywords
-    try:
-        tokens = list(tokenize.generate_tokens(io.StringIO(normalized).readline))
-    except tokenize.TokenError as exc:
-        detail = str(exc.args[0]) if exc.args else "tokenization failed"
-        position = exc.args[1] if len(exc.args) > 1 else (1, 0)
-        raise TokenizeFailure(
-            int(position[0]), int(position[1]) + 1, detail
-        ) from exc
-    except IndentationError as exc:
-        raise TokenizeFailure(exc.lineno or 1, exc.offset or 1, str(exc)) from exc
+    tokens = _tokenize(normalized)
 
     replacements: dict[int, list[tuple[int, int, str]]] = {}
     previous: tokenize.TokenInfo | None = None
