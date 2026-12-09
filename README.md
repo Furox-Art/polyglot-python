@@ -26,7 +26,7 @@ Requires Python 3.12+. Python 3.10/3.11 are not supported because
 their tokenizer splits Indic combining marks, so several Hindi keywords would
 not translate. No runtime dependencies.
 
-Node.js users can install the thin npm wrapper. It forwards every command to
+Node.js users can install the thin npm wrapper (Node.js 18 or newer). It forwards every command to
 the Python CLI, so the Python package must be installed as well.
 
 ```bash
@@ -110,8 +110,8 @@ Locale selection order:
 ## CLI
 
 ```text
-polyglot-python run FILE [--lang CODE] [args...]
-polyglot-python check PATH [PATH ...] [--lang CODE]
+polyglot-python run [--lang CODE] FILE [args...]
+polyglot-python check [--lang CODE] PATH [PATH ...]
 polyglot-python translate FILE [--lang CODE] [-o OUT]
 polyglot-python locales
 polyglot-python keywords CODE
@@ -173,7 +173,7 @@ happens to sit next to your shell cannot shadow the installed package.
   `range`, ...), the standard library, or English exception text.
 - This is not a natural-language compiler. It does not understand Spanish or
   Turkish prose; it understands Python syntax written with localized keywords.
-- The local prototype ships 20 locales. Other languages can be added by editing
+- The release ships 20 locales. Other languages can be added by editing
   `src/polyglot_python/locales.json`; malformed tables are rejected at load time.
 - Tested on CPython 3.12 on Windows; CI covers 3.12-3.15 on Linux and 3.12
   on Windows and macOS. The code targets 3.12+.
@@ -189,7 +189,7 @@ python -m venv .venv
 ```
 
 The suite contains 349 tests with 100% statement and branch coverage
-(430 statements, 114 branches, no partial branches), including every
+(430 statements, 114 branches, no partial branches, on CPython 3.12), including every
 keyword in both directions for all 20 locales, end-to-end CLI runs of every
 example, version consistency with the changelog and the npm wrapper, and
 byte-level determinism checks. CI runs `ruff check src tests` and `mypy src`
@@ -198,8 +198,8 @@ at 3.12, enforces the 100% coverage gate on Linux 3.12, translates every
 example twice on all three operating systems to compare bytes and line counts,
 builds the wheel, installs it into a clean environment, checks every example
 with it and runs one end to end, and runs the npm wrapper against the installed
-Python package. CodeQL scans the Python sources on every push and pull request
-and weekly. Dependabot is configured for pip and GitHub Actions, but both
+Python package. CodeQL scans the Python sources on pushes and pull requests
+to `main`, and weekly. Dependabot is configured for pip and GitHub Actions, but both
 entries set `open-pull-requests-limit: 0`, so it opens no version-update pull
 requests. Separate release workflows publish tagged GitHub Releases to PyPI and
 npm through Trusted Publishing.
@@ -215,11 +215,12 @@ Publishing uses Trusted Publishing for both registries and stores no API token.
      repository `polyglot-python`, workflow `release-npm.yml`, environment
      `npm`.
 2. Change `version` in `pyproject.toml`,
-   `src/polyglot_python/__init__.py` and `npm/package.json` together; the test
-   suite rejects drift.
+   `src/polyglot_python/__init__.py`, `npm/package.json` and `CITATION.cff`
+   together; the test suite rejects drift.
 3. Publish a GitHub Release with tag `v<version>`. `release.yml` verifies the
    tag, builds the sdist and wheel, and uploads them to PyPI; `release-npm.yml`
-   verifies the same version and publishes `npm/` to npm with provenance.
+   (also runnable via `workflow_dispatch`, with the tag check running on every
+   trigger) verifies the same version and publishes `npm/` to npm with provenance.
 
 ## License
 

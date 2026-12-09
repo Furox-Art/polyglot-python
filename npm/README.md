@@ -9,7 +9,7 @@ that has the Python package installed and forwards every argument to
 ## Requirements
 
 - Python 3.12 or newer
-- The Python package: `pip install "polyglot-python>=0.2.0"`
+- The Python package: `pip install "polyglot-python>=0.2.3"`
 - Node.js 18 or newer
 
 ## Usage

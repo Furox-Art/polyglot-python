@@ -15,6 +15,13 @@ def test_version_matches_pyproject():
     assert polyglot_python.__version__ == metadata["project"]["version"]
 
 
+def test_citation_version_matches_pyproject():
+    citation = ROOT.joinpath("CITATION.cff").read_text(encoding="utf-8")
+    match = re.search(r"(?m)^version:\s*\"?([^\"\s]+)\"?\s*$", citation)
+    assert match is not None, "CITATION.cff has no top-level version"
+    assert match.group(1) == polyglot_python.__version__
+
+
 def test_changelog_mentions_current_version():
     changelog = ROOT.joinpath("CHANGELOG.md").read_text(encoding="utf-8")
     assert f"## [{polyglot_python.__version__}]" in changelog

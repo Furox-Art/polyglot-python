@@ -1,6 +1,6 @@
 # Faz 2 Planı — Deterministik Kontrollü Doğal Dil (CNL) Alt Kümesi
 
-Tarih: 2026-11-01
+Tarih: 2026-11-01 (tarihsel anlık görüntü; aşağıdaki sürüm/test sayıları o günkü durumdur)
 Durum: öneri — onay bekliyor, kod yazılmadı
 Başlangıç sürümü: 0.2.1 (PyPI + npm'de yayında)
 

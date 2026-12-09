@@ -41,6 +41,9 @@ fonksiyon classify(n):
         döndür "Buzz"
     değilse:
         döndür str(n)
+
+için n içinde range(1, 16):
+    print(classify(n))
 ```
 
 ## Where to go next
@@ -48,6 +51,8 @@ fonksiyon classify(n):
 - Source, issues and releases: <https://github.com/Furox-Art/polyglot-python>
 - The phase 2 design plan: [Roadmap](phase-2-plan.md)
 - Package on PyPI: <https://pypi.org/project/polyglot-python/>
+- Package on npm: <https://www.npmjs.com/package/polyglot-python>
+- Current release: 0.2.3 (20 locales; see the README CLI section)
 
 > This page summarises the repository README. The README is the authoritative
 > description; every claim here is taken from it.

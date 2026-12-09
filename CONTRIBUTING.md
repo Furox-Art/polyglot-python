@@ -150,7 +150,8 @@ determinism job translates every example twice.
    cut by the maintainer.
 
 The version in `pyproject.toml` must stay in lockstep with
-`src/polyglot_python/__init__.py`, `npm/package.json` and the changelog heading;
+`src/polyglot_python/__init__.py`, `npm/package.json`, `CITATION.cff` and the
+changelog heading;
 `tests/test_metadata.py` enforces this and the release workflow refuses a tag
 that does not equal `v<version>`.
 
