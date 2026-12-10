@@ -43,7 +43,7 @@ def _configure_console() -> None:
         if reconfigure is None:
             continue
         with contextlib.suppress(ValueError, OSError):
-            reconfigure(encoding="utf-8", newline="\n")
+            reconfigure(encoding="utf-8", errors="backslashreplace", newline="\n")
 
 
 def _message(locale: Locale | None, key: str, fallback: str) -> str:
@@ -52,16 +52,22 @@ def _message(locale: Locale | None, key: str, fallback: str) -> str:
     return locale.messages.get(key, fallback)
 
 
+MAX_SOURCE_BYTES = 1_000_000
+
+
 def _read_source(path: str) -> str:
     try:
-        with open(path, encoding="utf-8-sig", newline="") as handle:
-            return handle.read()
+        with open(path, "rb") as handle:
+            raw = handle.read(MAX_SOURCE_BYTES + 1)
+        if len(raw) > MAX_SOURCE_BYTES:
+            raise _Failure(f"cannot read {path}: source exceeds the maximum size of {MAX_SOURCE_BYTES} bytes")
+        return raw.decode("utf-8-sig")
     except UnicodeDecodeError as exc:
         raise _Failure(
             f"cannot decode {path} as UTF-8: {exc.reason} at byte {exc.start}"
         ) from exc
-    except OSError as exc:
-        reason = exc.strerror or str(exc)
+    except (OSError, ValueError) as exc:
+        reason = getattr(exc, "strerror", None) or str(exc)
         raise _Failure(f"cannot read {path}: {reason}") from exc
 
 
@@ -121,6 +127,8 @@ def _positioned_syntax_error(
         compile(translation.python, _PROBE_FILENAME, "exec", dont_inherit=True)
     except SyntaxError as exc:
         return exc
+    except (RecursionError, MemoryError):
+        return error
     return error
 
 
@@ -129,7 +137,7 @@ def _compile(
 ) -> CodeType | None:
     try:
         return compile(translation.python, path, "exec", dont_inherit=True)
-    except RecursionError:
+    except (RecursionError, MemoryError):
         prefix = _message(locale, "syntax_error", "Syntax error")
         print(f"{prefix}: {path}: source is nested too deeply to compile", file=sys.stderr)
         return None
@@ -191,12 +199,34 @@ def _run(namespace: argparse.Namespace) -> int:
         return 1
     finally:
         sys.argv = saved_argv
-        sys.path[:] = saved_path
+        try:
+            sys.path[:] = saved_path
+        except (TypeError, AttributeError):
+            # The executed program replaced sys.path with a non-sequence
+            # (e.g. None): plain assignment restores without masking the
+            # program's own result/exit code.
+            sys.path = saved_path
         if saved_main is _MISSING:
             sys.modules.pop("__main__", None)
         else:
             sys.modules["__main__"] = cast(types.ModuleType, saved_main)
     return 0
+
+
+def _is_link_or_reparse(path: str) -> bool:
+    """True for symlinks and Windows reparse points (junctions included).
+
+    ``os.path.islink`` misses junctions, and ``os.walk(followlinks=False)``
+    still descends into them, so directory collection checks the raw
+    reparse-point attribute (FILE_ATTRIBUTE_REPARSE_POINT = 0x400) too.
+    """
+    if os.path.islink(path):
+        return True
+    try:
+        st = os.stat(path, follow_symlinks=False)
+    except OSError:
+        return False
+    return bool(getattr(st, "st_file_attributes", 0) & 0x400)
 
 
 def _collect(paths: Sequence[str]) -> tuple[list[str], list[str]]:
@@ -208,11 +238,20 @@ def _collect(paths: Sequence[str]) -> tuple[list[str], list[str]]:
             continue
         found: list[str] = []
         for root, dirs, names in os.walk(raw, followlinks=False):
-            dirs[:] = sorted(name for name in dirs if not name.startswith("."))
+            # followlinks=False still descends junctions on Windows
+            # (islink is False for them); prune link/reparse components
+            # explicitly so collection cannot escape the tree.
+            dirs[:] = sorted(
+                name for name in dirs
+                if not name.startswith(".")
+                and not _is_link_or_reparse(os.path.join(root, name))
+            )
             for name in sorted(names):
                 if name.startswith("."):
                     continue
                 candidate = os.path.join(root, name)
+                if _is_link_or_reparse(candidate):
+                    continue
                 if has_locale_suffix(candidate):
                     found.append(candidate)
         if not found:
@@ -248,16 +287,34 @@ def _translate(namespace: argparse.Namespace) -> int:
         return 1
 
     if namespace.output:
+        tmp_name: str | None = None
         try:
-            with open(namespace.output, "w", encoding="utf-8", newline="") as handle:
+            # Temp file in the same directory + atomic replace: a failed
+            # write must never truncate a previous good output in place.
+            import tempfile
+
+            with tempfile.NamedTemporaryFile(
+                mode="w", encoding="utf-8", newline="",
+                dir=os.path.dirname(os.path.abspath(namespace.output)),
+                suffix=".tmp-partial", delete=False,
+            ) as handle:
+                tmp_name = handle.name
                 handle.write(translation.python)
-        except OSError as exc:
-            reason = exc.strerror or str(exc)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(tmp_name, namespace.output)
+            tmp_name = None
+        except (OSError, ValueError) as exc:
+            reason = getattr(exc, "strerror", None) or str(exc)
             print(
                 f"polyglot-python: cannot write {namespace.output}: {reason}",
                 file=sys.stderr,
             )
             return 1
+        finally:
+            if tmp_name is not None:
+                with contextlib.suppress(OSError):
+                    os.unlink(tmp_name)
     else:
         sys.stdout.write(translation.python)
     return 0

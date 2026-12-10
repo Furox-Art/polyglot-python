@@ -13,6 +13,7 @@ import json
 import keyword
 import re
 import tokenize
+import unicodedata
 from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import lru_cache
@@ -90,9 +91,31 @@ class Locale:
     keywords: Mapping[str, str]
     messages: Mapping[str, str]
 
+    def __post_init__(self) -> None:
+        # A Locale built directly from untrusted mappings gets exactly the
+        # validation the bundled-table path runs: a keyword value carrying
+        # newlines/code would otherwise be spliced verbatim into output.
+        if not isinstance(self.code, str) or not self.code:
+            raise LocaleError("locale code must be a non-empty string")
+        if not isinstance(self.name, str) or not self.name:
+            raise LocaleError(f"{self.code}: missing locale name")
+        object.__setattr__(
+            self, "keywords", _validate_keywords(self.code, dict(self.keywords))
+        )
+        object.__setattr__(
+            self, "messages", _validate_messages(self.code, dict(self.messages))
+        )
+
     @property
     def reverse_keywords(self) -> dict[str, str]:
-        return {local: python for python, local in self.keywords.items()}
+        result: dict[str, str] = {}
+        for python_word, local in self.keywords.items():
+            result[local] = python_word
+            # CPython NFKC-normalizes identifiers, so NFD/NFKC spellings of
+            # the same localized keyword must translate too.
+            result.setdefault(unicodedata.normalize("NFD", local), python_word)
+            result.setdefault(unicodedata.normalize("NFKC", local), python_word)
+        return result
 
 
 @dataclass(frozen=True)
@@ -167,6 +190,20 @@ def _validate_keywords(code: str, raw: object) -> Mapping[str, str]:
         if keyword.iskeyword(local) and local != python_word:
             raise LocaleError(
                 f"{code}: {python_word!r} maps to reserved Python keyword {local!r}"
+            )
+        normalized = unicodedata.normalize("NFKC", local)
+        if normalized != local and (
+            keyword.iskeyword(normalized) or normalized in keyword.softkwlist
+        ):
+            # CPython folds identifiers with NFKC: a fullwidth spelling of
+            # a keyword (or soft keyword) becomes that keyword in output.
+            raise LocaleError(
+                f"{code}: {python_word!r} maps to {local!r}, which normalizes "
+                f"to reserved Python keyword {normalized!r}"
+            )
+        if normalized in keyword.softkwlist and normalized not in keyword.kwlist:
+            raise LocaleError(
+                f"{code}: {python_word!r} maps to soft keyword {local!r}"
             )
         if local in seen:
             raise LocaleError(
@@ -245,7 +282,7 @@ def resolve_locale(
     if explicit is not None:
         return explicit.strip().removeprefix(_BOM).strip().lower()
     lines = text.removeprefix(_BOM).splitlines()
-    if lines[0].startswith("#!"):
+    if lines and lines[0].startswith("#!"):
         lines = lines[1:]
     for line in lines[:2]:
         stripped = line.strip()
@@ -273,7 +310,19 @@ def _tokenize(normalized: str) -> list[tokenize.TokenInfo]:
     except IndentationError as exc:
         raise TokenizeFailure(exc.lineno or 1, exc.offset or 1, str(exc)) from exc
     except (SyntaxError, ValueError) as exc:
-        raise TokenizeFailure(1, 1, str(exc)) from exc
+        line_no, col_no = 1, 1
+        if isinstance(exc, UnicodeEncodeError):
+            # Locate the first lone surrogate for a true position
+            # instead of flattening every failure to 1:1.
+            for idx, ch in enumerate(normalized):
+                if 0xD800 <= ord(ch) <= 0xDFFF:
+                    line_no = normalized.count("\n", 0, idx) + 1
+                    col_no = idx - normalized.rfind("\n", 0, idx)
+                    break
+        elif isinstance(exc, SyntaxError):
+            line_no = exc.lineno or 1
+            col_no = exc.offset or 1
+        raise TokenizeFailure(line_no, col_no, str(exc)) from exc
 
 
 def translate(text: str, locale: Locale | None) -> Translation:
@@ -324,14 +373,19 @@ def translate(text: str, locale: Locale | None) -> Translation:
             and previous.type == tokenize.OP
             and previous.string == "."
         )
+        replacement_word = (
+            reverse.get(token.string)
+            or reverse.get(unicodedata.normalize("NFKC", token.string))
+            or reverse.get(unicodedata.normalize("NFD", token.string))
+        )
         if (
             token.type == tokenize.NAME
             and not (after_dot and attribute_dot)
-            and token.string in reverse
+            and replacement_word is not None
         ):
             row, column = token.start
             replacements.setdefault(row, []).append(
-                (column, token.end[1], reverse[token.string])
+                (column, token.end[1], replacement_word)
             )
         if token.type in _SIGNIFICANT:
             previous = token
@@ -354,12 +408,23 @@ def translate(text: str, locale: Locale | None) -> Translation:
             parts.append(line[position:start])
             column_map.extend(range(position, start))
             parts.append(replacement)
-            column_map.extend([start] * len(replacement))
+            # Spread replacement columns proportionally across the
+            # original token span: end-of-token error offsets then map
+            # near the token end instead of collapsing to its start.
+            span = end - start
+            for i in range(len(replacement)):
+                column_map.append(start + min(span, i * span // len(replacement)))
             position = end
         parts.append(line[position:])
         column_map.extend(range(position, len(line)))
         out_lines.append("".join(parts))
         column_maps.append(tuple(column_map))
+
+    # split("\n") leaves a phantom final segment for trailing-newline
+    # sources; dropping its empty map keeps original_column clamping
+    # identical with and without the trailing newline.
+    if normalized.endswith("\n") and column_maps and column_maps[-1] == ():
+        column_maps.pop()
 
     return Translation(
         original=original,

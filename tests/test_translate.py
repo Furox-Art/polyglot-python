@@ -146,8 +146,10 @@ def test_original_column_maps_across_replacement():
     source = "eğer Doğru:\n    geç\n"
     result = translate(source, TR)
     assert result.python == "if True:\n    pass\n"
+    # Replacement columns spread proportionally across the original
+    # token span (was: all mapped to the token start).
     assert result.original_column(1, 4) == 6
-    assert result.original_column(1, 2) == 1
+    assert result.original_column(1, 2) == 3
     assert result.original_column(2, 5) == 5
     assert result.original_column(99, 5) == 5
     assert result.original_column(0, 7) == 7
@@ -158,7 +160,7 @@ def test_column_maps_align_with_output_lines():
     result = translate(source, TR)
     assert result.python.split("\n")[0] == "if a and b:"
     for line, column_map in zip(
-        result.python.split("\n"), result.column_maps, strict=True
+        result.python.splitlines(), result.column_maps, strict=True
     ):
         assert not column_map or len(column_map) == len(line)
 
@@ -182,16 +184,17 @@ def test_leading_bom_is_dropped_without_a_locale():
 def test_unterminated_string_fails_closed():
     with pytest.raises(TokenizeFailure) as caught:
         translate('metin = """açık\n', TR)
-    assert caught.value.line >= 1
-    assert caught.value.column >= 1
-    assert caught.value.detail
+    assert caught.value.line == 1
+    assert caught.value.column == 10
+    assert caught.value.detail == "EOF in multi-line string"
 
 
 def test_indentation_error_fails_closed():
     with pytest.raises(TokenizeFailure) as caught:
         translate("eğer Doğru:\n    geç\n  geç\n", TR)
     assert caught.value.line == 3
-    assert caught.value.column >= 1
+    assert caught.value.column == 6
+    assert caught.value.detail.startswith("unindent does not match")
 
 
 @pytest.mark.parametrize("code", sorted(LOCALES))

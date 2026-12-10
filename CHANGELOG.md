@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Ellipsis attributes are no longer mistaken for keyword tokens, an
+  empty `--lang` is an unknown-locale error instead of a silent
+  fallback, and locale-less tokenization no longer crashes.
+
+### Changed
+
+- Docs site publishing workflow; CLI syntax order and CITATION
+  version-lockstep corrections.
+
 ## [0.2.3] - 2026-12-05
 
 ### Added
@@ -125,3 +136,9 @@ All notable changes to this project are documented here. The format follows
 
 - Initial deterministic keyword transpiler with 8 locales: tr, es, pt, de, fr,
   zh, hi, ar. Phase 1 prototype, not published to PyPI.
+
+[Unreleased]: https://github.com/Furox-Art/polyglot-python/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/Furox-Art/polyglot-python/releases/tag/v0.2.3
+[0.2.2]: https://github.com/Furox-Art/polyglot-python/releases/tag/v0.2.2
+[0.2.1]: https://github.com/Furox-Art/polyglot-python/releases/tag/v0.2.1
+[0.2.0]: https://github.com/Furox-Art/polyglot-python/releases/tag/v0.2.0

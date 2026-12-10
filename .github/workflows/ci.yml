@@ -53,11 +53,16 @@ jobs:
       - name: Test
         shell: bash
         run: |
+          set -o pipefail
           gate=""
           if [ "$RUNNER_OS" = "Linux" ] && [ "${{ matrix.python }}" = "3.12" ]; then
             gate="--cov-fail-under=100"
           fi
-          python -m pytest -q --cov=polyglot_python $gate
+          python -m pytest -q --cov=polyglot_python $gate | tee pytest-report.txt
+          if grep -Eq '(^|[[:space:]])[1-9][0-9]* (skipped|xfailed)' pytest-report.txt; then
+            echo "::error::The suite skipped or xfailed one or more tests."
+            exit 1
+          fi
 
   determinism:
     name: determinism ${{ matrix.os }}

@@ -266,7 +266,7 @@ def test_positioned_syntax_error_still_uses_the_probe_filename():
     error = _positioned_syntax_error(translation, SyntaxError("original"))
     assert error.filename == "<polyglot-python>"
     assert error.lineno == 1
-    assert error.msg
+    assert error.msg == "expected ':'"
 
 
 def test_run_evaluates_annotations_without_a_user_future_import(tmp_path, capsys):
@@ -437,29 +437,12 @@ def test_translate_to_file(tmp_path):
 def test_locales_lists_all_codes(capsys):
     assert main(["locales"]) == 0
     output = capsys.readouterr().out
-    for code in (
-        "tr",
-        "es",
-        "pt",
-        "de",
-        "fr",
-        "zh",
-        "hi",
-        "ar",
-        "ru",
-        "it",
-        "nl",
-        "pl",
-        "id",
-        "vi",
-        "ja",
-        "ko",
-        "uk",
-        "ro",
-        "sv",
-        "el",
-    ):
-        assert code in output
+    locales = polyglot_python.load_locales()
+    expected_lines = [f"{'code':<6}{'name':<18}keywords"] + [
+        f"{code:<6}{locales[code].name:<18}{len(locales[code].keywords)}"
+        for code in sorted(locales)
+    ]
+    assert output.splitlines() == expected_lines
 
 
 def test_keywords_lists_mapping(capsys):
@@ -469,6 +452,7 @@ def test_keywords_lists_mapping(capsys):
     assert len(lines) == 1 + len(keyword.kwlist)
     mapping = dict(line.split() for line in lines[1:])
     assert mapping == dict(polyglot_python.load_locales()["tr"].keywords)
+    assert list(mapping) == keyword.kwlist
 
 
 def test_keywords_unknown_locale(capsys):
@@ -490,7 +474,7 @@ def test_run_token_error_is_localized(tmp_path, capsys):
     assert main(["run", str(path)]) == 1
     error = capsys.readouterr().err
     assert "Belirteç hatası" in error
-    assert "unterminated.tr:" in error
+    assert "unterminated.tr:1:10:" in error
 
 
 def test_invalid_utf8_rejected(tmp_path, capsys):
@@ -570,7 +554,7 @@ def test_configure_console_handles_streams(monkeypatch):
     monkeypatch.setattr(sys, "stdout", Missing())
     monkeypatch.setattr(sys, "stderr", Failing())
     _configure_console()
-    assert calls == [{"encoding": "utf-8", "newline": "\n"}]
+    assert calls == [{"encoding": "utf-8", "errors": "backslashreplace", "newline": "\n"}]
 
 
 def test_cli_module_guard(monkeypatch, capsys):
@@ -578,6 +562,11 @@ def test_cli_module_guard(monkeypatch, capsys):
     with pytest.warns(RuntimeWarning), pytest.raises(SystemExit) as caught:
         runpy.run_module("polyglot_python.cli", run_name="__main__")
     assert caught.value.code == 0
+    # Content, not just exit code: a guard reduced to sys.exit(0) prints
+    # nothing and must fail here.
+    out = capsys.readouterr().out
+    assert out.splitlines()[0].startswith("code")
+    assert "Türkçe" in out
 
 
 def test_package_module_guard(monkeypatch, capsys):
@@ -585,4 +574,6 @@ def test_package_module_guard(monkeypatch, capsys):
     with pytest.raises(SystemExit) as caught:
         runpy.run_module("polyglot_python", run_name="__main__")
     assert caught.value.code == 0
-    assert "tr" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert out.splitlines()[0].startswith("code")
+    assert "Türkçe" in out

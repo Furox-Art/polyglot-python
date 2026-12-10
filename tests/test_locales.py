@@ -44,12 +44,21 @@ def test_all_locales_present_and_complete():
             "runtime_error",
             "token_error",
         }
+    # Non-Turkish names/messages are pinned exactly (not merely truthy):
+    # a validator-legal "X" everywhere must fail here.
+    assert locales["de"].name == "Deutsch"
+    assert locales["es"].name == "Español"
+    assert locales["de"].messages["syntax_error"] == "Syntaxfehler"
+    assert locales["de"].messages["token_error"] == "Tokenisierungsfehler"
+    assert locales["es"].messages["syntax_error"] == "Error de sintaxis"
 
 
 def test_reverse_keywords_roundtrip():
     for locale in load_locales().values():
         reverse = locale.reverse_keywords
-        assert len(reverse) == len(locale.keywords)
+        # Reverse map also carries NFD/NFKC aliases of each local word
+        # (CPython folds identifiers), so it may be larger than keywords.
+        assert set(locale.keywords.values()) <= set(reverse)
         for python_word, local_word in locale.keywords.items():
             assert reverse[local_word] == python_word
 

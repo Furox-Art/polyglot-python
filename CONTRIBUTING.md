@@ -10,7 +10,7 @@ constraint, not an implementation detail.
 
 - CPython 3.12 or newer. This is not negotiable for contributors: 3.10/3.11
   tokenizers split Indic combining marks, so several Hindi keywords would not
-  translate (see the "Limitations" section of the README).
+  translate (see the "Limits" section of the README).
 - Node.js 20, only if you touch `npm/`.
 
 ## Development setup
@@ -58,13 +58,13 @@ Run everything:
 python -m pytest -q
 ```
 
-The suite currently collects 349 tests. It covers every keyword in both
+The suite currently collects 380 tests. It covers every keyword in both
 directions for all 20 locales, every example file through the CLI, and version
 consistency between `pyproject.toml`, `polyglot_python.__version__`, the
 changelog heading (`## [<version>]`) and `npm/package.json`.
 
-**Coverage gate:** CI enforces 100% statement *and* branch coverage (430
-statements, 114 branches, no partial branches). Reproduce it locally
+**Coverage gate:** CI enforces 100% statement *and* branch coverage (509
+statements, 152 branches, no partial branches). Reproduce it locally
 with the same command CI uses:
 
 ```bash
@@ -122,7 +122,8 @@ Superseded runs are cancelled and every job has a timeout.
 Locales are data, not code. All 20 tables live in
 `src/polyglot_python/locales.json`, which is shipped as package data
 (`[tool.setuptools.package-data]`). Add or change a locale there; malformed
-tables are rejected at load time.
+tables are rejected at load time. Suffix-based discovery additionally needs
+a `_SUFFIX_LOCALES` entry in `src/polyglot_python/translator.py`.
 
 If you add a locale, also add `examples/classify.<code>` and
 `examples/tour.<code>` — `tests/test_examples.py` runs every example, and the

@@ -17,9 +17,11 @@ def test_version_matches_pyproject():
 
 def test_citation_version_matches_pyproject():
     citation = ROOT.joinpath("CITATION.cff").read_text(encoding="utf-8")
-    match = re.search(r"(?m)^version:\s*\"?([^\"\s]+)\"?\s*$", citation)
-    assert match is not None, "CITATION.cff has no top-level version"
-    assert match.group(1) == polyglot_python.__version__
+    matches = re.findall(r"(?m)^version:\s*\"?([^\"\s]+)\"?\s*$", citation)
+    assert matches, "CITATION.cff has no version field"
+    # Both the top-level version and the preferred-citation version are
+    # shipped version surfaces and must stay in lockstep.
+    assert set(matches) == {polyglot_python.__version__}
 
 
 def test_changelog_mentions_current_version():

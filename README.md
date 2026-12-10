@@ -99,20 +99,23 @@ prints one locale's complete Python-to-localized mapping. Every locale defines
 exactly the 35 Python hard keywords (`keyword.kwlist`); soft keywords such as
 `match`, `case`, `type` and 3.15's `lazy` stay English.
 
-Locale selection order:
+Locale selection order for a directly named file:
 
 1. `--lang CODE`
-2. directive on the first line, or on the line after a shebang:
-   `# polyglot-python: tr`
+2. directive on one of the first two comment lines (after an optional
+   shebang; a coding-cookie line may precede it): `# polyglot-python: tr`
 3. file suffix: `.tr`, `.es`, `.pt`, `.de`, `.fr`, `.zh`, `.hi`, `.ar`, `.ru`,
    `.it`, `.nl`, `.pl`, `.id`, `.vi`, `.ja`, `.ko`, `.uk`, `.ro`, `.sv`, `.el`
+
+For files collected by scanning a directory, each file's own directive or
+suffix wins over `--lang`, so mixed-locale trees check correctly.
 
 ## CLI
 
 ```text
 polyglot-python run [--lang CODE] FILE [args...]
 polyglot-python check [--lang CODE] PATH [PATH ...]
-polyglot-python translate FILE [--lang CODE] [-o OUT]
+polyglot-python translate FILE [--lang CODE] [-o OUT | --output OUT]
 polyglot-python locales
 polyglot-python keywords CODE
 polyglot-python --version
@@ -174,7 +177,9 @@ happens to sit next to your shell cannot shadow the installed package.
 - This is not a natural-language compiler. It does not understand Spanish or
   Turkish prose; it understands Python syntax written with localized keywords.
 - The release ships 20 locales. Other languages can be added by editing
-  `src/polyglot_python/locales.json`; malformed tables are rejected at load time.
+  `src/polyglot_python/locales.json` (plus a `_SUFFIX_LOCALES` entry in
+  `translator.py` for suffix-based discovery); malformed tables are rejected
+  at load time.
 - Tested on CPython 3.12 on Windows; CI covers 3.12-3.15 on Linux and 3.12
   on Windows and macOS. The code targets 3.12+.
 
@@ -188,8 +193,8 @@ python -m venv .venv
 .venv/Scripts/python -m mypy src
 ```
 
-The suite contains 349 tests with 100% statement and branch coverage
-(430 statements, 114 branches, no partial branches, on CPython 3.12), including every
+The suite contains 380 tests with 100% statement and branch coverage
+(509 statements, 152 branches, no partial branches, on CPython 3.12), including every
 keyword in both directions for all 20 locales, end-to-end CLI runs of every
 example, version consistency with the changelog and the npm wrapper, and
 byte-level determinism checks. CI runs `ruff check src tests` and `mypy src`
