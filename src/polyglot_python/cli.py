@@ -34,7 +34,7 @@ class _Failure(Exception):
         self.message = message
 
 
-def _load_locales_or_fail() -> dict[str, Locale]:
+def _load_locales_or_fail() -> Mapping[str, Locale]:
     """Load the locale table, converting LocaleError to a clean _Failure."""
     try:
         return load_locales()
