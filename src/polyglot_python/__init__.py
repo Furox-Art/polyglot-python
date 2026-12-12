@@ -3,6 +3,7 @@
 from .translator import (
     Locale,
     LocaleError,
+    PolyglotError,
     TokenizeFailure,
     Translation,
     has_locale_suffix,
@@ -16,6 +17,7 @@ __version__ = "0.2.3"
 __all__ = [
     "Locale",
     "LocaleError",
+    "PolyglotError",
     "TokenizeFailure",
     "Translation",
     "__version__",

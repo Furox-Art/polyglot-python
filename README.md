@@ -102,8 +102,10 @@ exactly the 35 Python hard keywords (`keyword.kwlist`); soft keywords such as
 Locale selection order for a directly named file:
 
 1. `--lang CODE`
-2. directive on one of the first two comment lines (after an optional
-   shebang; a coding-cookie line may precede it): `# polyglot-python: tr`
+2. directive on one of the first two lines after an optional shebang (a
+   coding-cookie line may precede it; scanning stops at the first
+   non-comment line, so a blank line before the directive ends the search):
+   `# polyglot-python: tr`
 3. file suffix: `.tr`, `.es`, `.pt`, `.de`, `.fr`, `.zh`, `.hi`, `.ar`, `.ru`,
    `.it`, `.nl`, `.pl`, `.id`, `.vi`, `.ja`, `.ko`, `.uk`, `.ro`, `.sv`, `.el`
 
@@ -120,6 +122,9 @@ polyglot-python locales
 polyglot-python keywords CODE
 polyglot-python --version
 ```
+
+`--lang` must come before the paths for `check` (argparse rejects it after
+the first path); for `run`, everything after `FILE` belongs to the program.
 
 Invoke the installed `polyglot-python` console script rather than
 `python -m polyglot_python`: CPython resolves `-m` against the current working
@@ -193,8 +198,11 @@ python -m venv .venv
 .venv/Scripts/python -m mypy src
 ```
 
-The suite contains 380 tests with 100% statement and branch coverage
-(509 statements, 152 branches, no partial branches, on CPython 3.12), including every
+The commands above use Windows venv paths (`.venv/Scripts/...`); on
+Linux/macOS use `.venv/bin/...` instead.
+
+The suite contains 386 tests with 100% statement and branch coverage
+(524 statements, 152 branches, no partial branches, on CPython 3.12), including every
 keyword in both directions for all 20 locales, end-to-end CLI runs of every
 example, version consistency with the changelog and the npm wrapper, and
 byte-level determinism checks. CI runs `ruff check src tests` and `mypy src`
@@ -229,4 +237,4 @@ Publishing uses Trusted Publishing for both registries and stores no API token.
 
 ## License
 
-MIT
+[MIT](LICENSE)

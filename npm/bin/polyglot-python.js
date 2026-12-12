@@ -2,6 +2,16 @@
 'use strict';
 
 const { spawnSync } = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
+
+function bundledVersion() {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')).version;
+  } catch {
+    return null;
+  }
+}
 
 function candidates() {
   if (process.env.POLYGLOT_PYTHON) {
@@ -40,7 +50,7 @@ if (python === null) {
     ? `POLYGLOT_PYTHON="${process.env.POLYGLOT_PYTHON}" was not found or cannot import polyglot_python.`
     : 'No Python 3.12+ interpreter with polyglot_python installed was found.';
   console.error(`polyglot-python: ${reason}`);
-  console.error('Install the Python package: pip install "polyglot-python>=0.2.3"');
+  console.error(`Install the Python package: pip install "polyglot-python>=${bundledVersion() ?? '0.2.3'}"`);
   console.error('Set POLYGLOT_PYTHON to a Python executable to choose it explicitly.');
   process.exit(1);
 }

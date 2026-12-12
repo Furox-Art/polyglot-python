@@ -18,6 +18,7 @@ from typing import cast
 from . import __version__
 from .translator import (
     Locale,
+    LocaleError,
     TokenizeFailure,
     Translation,
     has_locale_suffix,
@@ -31,6 +32,14 @@ class _Failure(Exception):
     def __init__(self, message: str) -> None:
         super().__init__(message)
         self.message = message
+
+
+def _load_locales_or_fail() -> dict[str, Locale]:
+    """Load the locale table, converting LocaleError to a clean _Failure."""
+    try:
+        return load_locales()
+    except LocaleError as exc:
+        raise _Failure(str(exc)) from exc
 
 
 _MISSING = object()
@@ -103,7 +112,7 @@ def _prepare(
         code = resolve_locale(lang, text, path)
     locale: Locale | None = None
     if code is not None:
-        locale = _find_locale(load_locales(), code)
+        locale = _find_locale(_load_locales_or_fail(), code)
     try:
         translation = translate(text, locale)
     except TokenizeFailure as exc:
@@ -237,7 +246,13 @@ def _collect(paths: Sequence[str]) -> tuple[list[str], list[str]]:
             files.append(raw)
             continue
         found: list[str] = []
-        for root, dirs, names in os.walk(raw, followlinks=False):
+
+        def _on_walk_error(error: OSError) -> None:
+            errors.append(
+                f"cannot read directory {error.filename}: {error.strerror or error}"
+            )
+
+        for root, dirs, names in os.walk(raw, followlinks=False, onerror=_on_walk_error):
             # followlinks=False still descends junctions on Windows
             # (islink is False for them); prune link/reparse components
             # explicitly so collection cannot escape the tree.
@@ -321,7 +336,7 @@ def _translate(namespace: argparse.Namespace) -> int:
 
 
 def _locales(_namespace: argparse.Namespace) -> int:
-    locales = load_locales()
+    locales = _load_locales_or_fail()
     print(f"{'code':<6}{'name':<18}keywords")
     for code in sorted(locales):
         locale = locales[code]
@@ -330,7 +345,7 @@ def _locales(_namespace: argparse.Namespace) -> int:
 
 
 def _keywords(namespace: argparse.Namespace) -> int:
-    locales = load_locales()
+    locales = _load_locales_or_fail()
     try:
         locale = _find_locale(locales, namespace.code.strip().removeprefix("\ufeff").strip().lower())
     except _Failure as exc:

@@ -99,11 +99,18 @@ class Locale:
             raise LocaleError("locale code must be a non-empty string")
         if not isinstance(self.name, str) or not self.name:
             raise LocaleError(f"{self.code}: missing locale name")
+        try:
+            keywords = dict(self.keywords)
+            messages = dict(self.messages)
+        except (TypeError, ValueError) as exc:
+            raise LocaleError(
+                f"{self.code}: keywords and messages must be mappings"
+            ) from exc
         object.__setattr__(
-            self, "keywords", _validate_keywords(self.code, dict(self.keywords))
+            self, "keywords", _validate_keywords(self.code, keywords)
         )
         object.__setattr__(
-            self, "messages", _validate_messages(self.code, dict(self.messages))
+            self, "messages", _validate_messages(self.code, messages)
         )
 
     @property
@@ -247,7 +254,10 @@ def load_locales() -> Mapping[str, Locale]:
 
 
 def _parse_locales(raw_text: str) -> Mapping[str, Locale]:
-    data = json.loads(raw_text)
+    try:
+        data = json.loads(raw_text)
+    except json.JSONDecodeError as exc:
+        raise LocaleError(f"locales.json: invalid JSON: {exc}") from exc
     if not isinstance(data, dict) or not isinstance(data.get("locales"), dict):
         raise LocaleError("locales.json: expected an object with a 'locales' object")
     locales: dict[str, Locale] = {}
