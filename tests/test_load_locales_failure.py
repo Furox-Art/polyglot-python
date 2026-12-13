@@ -38,9 +38,9 @@ def test_entry_link_check_uses_reparse_probe_on_windows(
     from types import SimpleNamespace
 
     monkeypatch.setattr(cli.os, "name", "nt")
-    entry = SimpleNamespace(
-        is_symlink=lambda: False, path=str(tmp_path / "file.py.txt")
-    )
+    target = tmp_path / "file.py.txt"
+    target.write_text("x", encoding="utf-8")
+    entry = SimpleNamespace(is_symlink=lambda: False, path=str(target))
     assert cli._entry_is_link_or_reparse(entry) is False  # type: ignore[arg-type]
 
 
