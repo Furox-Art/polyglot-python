@@ -69,7 +69,9 @@ def _read_source(path: str) -> str:
         with open(path, "rb") as handle:
             raw = handle.read(MAX_SOURCE_BYTES + 1)
         if len(raw) > MAX_SOURCE_BYTES:
-            raise _Failure(f"cannot read {path}: source exceeds the maximum size of {MAX_SOURCE_BYTES} bytes")
+            raise _Failure(
+                f"cannot read {path}: source exceeds the maximum size of {MAX_SOURCE_BYTES} bytes"
+            )
         return raw.decode("utf-8-sig")
     except UnicodeDecodeError as exc:
         raise _Failure(
@@ -148,7 +150,9 @@ def _compile(
         return compile(translation.python, path, "exec", dont_inherit=True)
     except (RecursionError, MemoryError):
         prefix = _message(locale, "syntax_error", "Syntax error")
-        print(f"{prefix}: {path}: source is nested too deeply to compile", file=sys.stderr)
+        print(
+            f"{prefix}: {path}: source is nested too deeply to compile", file=sys.stderr
+        )
         return None
     except SyntaxError as error:
         exc = _positioned_syntax_error(translation, error)
@@ -238,6 +242,20 @@ def _is_link_or_reparse(path: str) -> bool:
     return bool(getattr(st, "st_file_attributes", 0) & 0x400)
 
 
+def _entry_is_link_or_reparse(entry: os.DirEntry[str]) -> bool:
+    """DirEntry form of _is_link_or_reparse without a redundant stat.
+
+    ``is_symlink`` uses the cached directory-entry type on POSIX (and the
+    FindFirstFile data on Windows); only Windows still needs the lstat
+    reparse-attribute check for junctions.
+    """
+    if entry.is_symlink():
+        return True
+    if os.name != "nt":
+        return False
+    return _is_link_or_reparse(entry.path)
+
+
 def _collect(paths: Sequence[str]) -> tuple[list[str], list[str]]:
     files: list[str] = []
     errors: list[str] = []
@@ -246,29 +264,32 @@ def _collect(paths: Sequence[str]) -> tuple[list[str], list[str]]:
             files.append(raw)
             continue
         found: list[str] = []
-
-        def _on_walk_error(error: OSError) -> None:
-            errors.append(
-                f"cannot read directory {error.filename}: {error.strerror or error}"
-            )
-
-        for root, dirs, names in os.walk(raw, followlinks=False, onerror=_on_walk_error):
-            # followlinks=False still descends junctions on Windows
-            # (islink is False for them); prune link/reparse components
-            # explicitly so collection cannot escape the tree.
-            dirs[:] = sorted(
-                name for name in dirs
-                if not name.startswith(".")
-                and not _is_link_or_reparse(os.path.join(root, name))
-            )
-            for name in sorted(names):
-                if name.startswith("."):
+        # Iterative scandir traversal (sorted, depth-first like os.walk):
+        # DirEntry type queries use cached readdir data, avoiding a stat
+        # per entry on POSIX; Windows still lstat-checks reparse points so
+        # collection cannot escape the tree through junctions.
+        stack = [raw]
+        while stack:
+            root = stack.pop()
+            try:
+                with os.scandir(root) as iterator:
+                    entries = sorted(iterator, key=lambda entry: entry.name)
+            except OSError as exc:
+                errors.append(
+                    f"cannot read directory {exc.filename}: {exc.strerror or exc}"
+                )
+                continue
+            subdirs: list[str] = []
+            for entry in entries:
+                if entry.name.startswith("."):
                     continue
-                candidate = os.path.join(root, name)
-                if _is_link_or_reparse(candidate):
+                if _entry_is_link_or_reparse(entry):
                     continue
-                if has_locale_suffix(candidate):
-                    found.append(candidate)
+                if entry.is_dir(follow_symlinks=False):
+                    subdirs.append(entry.path)
+                elif has_locale_suffix(entry.path):
+                    found.append(entry.path)
+            stack.extend(reversed(subdirs))
         if not found:
             errors.append(f"no localized files in {raw}")
         files.extend(found)
@@ -284,7 +305,8 @@ def _check(namespace: argparse.Namespace) -> int:
     for path in files:
         try:
             locale, translation = _prepare(
-                path, namespace.lang, lang_is_default=path not in direct_paths)
+                path, namespace.lang, lang_is_default=path not in direct_paths
+            )
         except _Failure as exc:
             print(f"polyglot-python: {exc.message}", file=sys.stderr)
             ok = False
@@ -309,9 +331,12 @@ def _translate(namespace: argparse.Namespace) -> int:
             import tempfile
 
             with tempfile.NamedTemporaryFile(
-                mode="w", encoding="utf-8", newline="",
+                mode="w",
+                encoding="utf-8",
+                newline="",
                 dir=os.path.dirname(os.path.abspath(namespace.output)),
-                suffix=".tmp-partial", delete=False,
+                suffix=".tmp-partial",
+                delete=False,
             ) as handle:
                 tmp_name = handle.name
                 handle.write(translation.python)
@@ -347,7 +372,9 @@ def _locales(_namespace: argparse.Namespace) -> int:
 def _keywords(namespace: argparse.Namespace) -> int:
     locales = _load_locales_or_fail()
     try:
-        locale = _find_locale(locales, namespace.code.strip().removeprefix("\ufeff").strip().lower())
+        locale = _find_locale(
+            locales, namespace.code.strip().removeprefix("\ufeff").strip().lower()
+        )
     except _Failure as exc:
         print(f"polyglot-python: {exc.message}", file=sys.stderr)
         return 1
@@ -378,9 +405,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     run.set_defaults(handler=_run)
 
-    transform = subparsers.add_parser(
-        "translate", help="print the Python translation"
-    )
+    transform = subparsers.add_parser("translate", help="print the Python translation")
     transform.add_argument("file", help="localized source file")
     transform.add_argument("--lang", metavar="CODE", help="locale code, e.g. tr")
     transform.add_argument(
