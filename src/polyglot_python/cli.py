@@ -249,11 +249,7 @@ def _entry_is_link_or_reparse(entry: os.DirEntry[str]) -> bool:
     FindFirstFile data on Windows); only Windows still needs the lstat
     reparse-attribute check for junctions.
     """
-    if entry.is_symlink():
-        return True
-    if os.name != "nt":
-        return False
-    return _is_link_or_reparse(entry.path)
+    return entry.is_symlink() or (os.name == "nt" and _is_link_or_reparse(entry.path))
 
 
 def _collect(paths: Sequence[str]) -> tuple[list[str], list[str]]:
