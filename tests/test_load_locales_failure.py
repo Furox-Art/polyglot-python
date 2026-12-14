@@ -49,6 +49,17 @@ def test_is_link_or_reparse_true_for_links(monkeypatch: pytest.MonkeyPatch) -> N
     assert cli._is_link_or_reparse("anything") is True
 
 
+def test_is_link_or_reparse_stat_failure_is_false(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fail_stat(*args: object, **kwargs: object) -> None:
+        raise OSError("simulated stat failure")
+
+    monkeypatch.setattr(cli.os.path, "islink", lambda path: False)
+    monkeypatch.setattr(cli.os, "stat", fail_stat)
+    assert cli._is_link_or_reparse("anything") is False
+
+
 def test_collect_skips_entries_flagged_as_links(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

@@ -58,13 +58,13 @@ Run everything:
 python -m pytest -q
 ```
 
-The suite currently collects 380 tests. It covers every keyword in both
+The suite currently collects 390 tests. It covers every keyword in both
 directions for all 20 locales, every example file through the CLI, and version
 consistency between `pyproject.toml`, `polyglot_python.__version__`, the
 changelog heading (`## [<version>]`) and `npm/package.json`.
 
-**Coverage gate:** CI enforces 100% statement *and* branch coverage (509
-statements, 152 branches, no partial branches). Reproduce it locally
+**Coverage gate:** CI enforces 100% statement *and* branch coverage (534
+statements, 154 branches, no partial branches). Reproduce it locally
 with the same command CI uses:
 
 ```bash

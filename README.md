@@ -201,8 +201,8 @@ python -m venv .venv
 The commands above use Windows venv paths (`.venv/Scripts/...`); on
 Linux/macOS use `.venv/bin/...` instead.
 
-The suite contains 386 tests with 100% statement and branch coverage
-(524 statements, 152 branches, no partial branches, on CPython 3.12), including every
+The suite contains 390 tests with 100% statement and branch coverage
+(534 statements, 154 branches, no partial branches, on CPython 3.12), including every
 keyword in both directions for all 20 locales, end-to-end CLI runs of every
 example, version consistency with the changelog and the npm wrapper, and
 byte-level determinism checks. CI runs `ruff check src tests` and `mypy src`
