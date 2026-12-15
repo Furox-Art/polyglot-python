@@ -23,7 +23,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install
-        run: python -m pip install --upgrade pip && python -m pip install ".[dev]"
+        run: python -m pip install --upgrade pip && python -m pip install -c constraints.txt pytest pytest-cov ruff mypy && python -m pip install --no-deps ".[dev]"
       - name: Ruff
         run: python -m ruff check src tests
       - name: Mypy
@@ -49,7 +49,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - name: Install
-        run: python -m pip install --upgrade pip && python -m pip install ".[dev]"
+        run: python -m pip install --upgrade pip && python -m pip install -c constraints.txt pytest pytest-cov ruff mypy && python -m pip install --no-deps ".[dev]"
       - name: Test
         shell: bash
         run: |
@@ -78,7 +78,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install
-        run: python -m pip install .
+        run: python -m pip install --no-deps .
       - name: Translate twice and compare bytes and line counts
         shell: bash
         run: |
@@ -110,7 +110,7 @@ jobs:
           python-version: "3.12"
       - name: Build sdist and wheel
         run: |
-          python -m pip install --upgrade pip build
+          python -m pip install --upgrade pip && python -m pip install -c constraints.txt build
           python -m build
       - name: Install wheel into a clean environment
         run: |
@@ -135,7 +135,7 @@ jobs:
         with:
           node-version: "20"
       - name: Install the Python package
-        run: python -m pip install .
+        run: python -m pip install --no-deps .
       - name: Smoke test the npm wrapper
         shell: bash
         run: |
